@@ -90,6 +90,16 @@ extension View {
             background(shape.fill(fill))
         }
     }
+
+    /// Double tap (thumb and index finger, Series 9 and later) presses this button. For the one
+    /// button a screen is about, and never one that ends the workout.
+    @ViewBuilder func pressedByDoubleTap() -> some View {
+        if #available(watchOS 11, *) {
+            handGestureShortcut(.primaryAction)
+        } else {
+            self
+        }
+    }
 }
 
 /// The one thing to press on a screen: full width, a capsule in the accent, the ink on it.

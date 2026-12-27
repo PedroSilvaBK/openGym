@@ -282,6 +282,7 @@ struct SetPanel: View {
                 }
                 .accessibilityLabel(Text("Start hold"))
                 .buttonStyle(PrimaryButtonStyle())
+                .pressedByDoubleTap()
             } else if entry.isCardio {
                 Spacer()
             } else {
@@ -290,6 +291,7 @@ struct SetPanel: View {
                         .labelStyle(typeSize.isAccessibilitySize ? AnyLabelStyle(.iconOnly) : AnyLabelStyle(.titleAndIcon))
                 }
                 .buttonStyle(PrimaryButtonStyle())
+                .pressedByDoubleTap()
                 // A long press: skip this set instead (VoiceOver: an action of its own).
                 .simultaneousGesture(LongPressGesture(minimumDuration: 0.8).onEnded { _ in confirmSkip = true })
                 .accessibilityAction(named: Text("Skip set")) { store.skipSet() }

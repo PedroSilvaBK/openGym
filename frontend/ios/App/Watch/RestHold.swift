@@ -97,6 +97,7 @@ struct RestView: View {
                         .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(OutlineCapsule(height: buttonHeight))
+                    .pressedByDoubleTap()
                     .accessibilityLabel(Text("Skip"))
                     Button { store.addRest(15) } label: {
                         Text(verbatim: "+15").font(.system(.body, design: .rounded).weight(.bold)).frame(width: 40)
