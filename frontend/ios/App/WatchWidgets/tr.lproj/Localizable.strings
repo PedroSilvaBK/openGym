@@ -2,7 +2,9 @@
 
 "Today" = "Bugün";
 "Start workout" = "Antrenmana başla";
+"Start" = "Başla";
 "Done" = "Bitti";
+"Record motion" = "Hareketi kaydet";
 "Warm-up" = "Isınma";
 "Reps" = "Tekrar";
 "Rest" = "Dinlenme";
@@ -113,4 +115,7 @@
 "+%lld more" = "+%lld daha";
 "On iPhone" = "iPhone’da";
 "%@ sets" = "%@ set";
+"Done without start" = "Başlatmadan bitti";
+"Turn on Apple Health on your iPhone to record." = "Kaydetmek için iPhone’unda Apple Sağlık’ı aç.";
+"How this watch moves in a workout, to train set detection. Every set then has a Start and a Done." = "Bu saatin antrenmanda nasıl hareket ettiği, set algılamayı eğitmek için. O zaman her setin bir başlangıcı ve bir bitişi olur.";
 "Archived routines stay on your iPhone." = "Arşivlenen rutinler iPhone'unda kalır.";

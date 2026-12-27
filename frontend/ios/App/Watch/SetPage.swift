@@ -49,6 +49,7 @@ struct SetPanel: View {
                 KeypadView(field: field, unit: entry.weightUnit(w.unit), start: value(field)) { set(field, $0) }
             }
             .confirmationDialog(Text("Skip this set?"), isPresented: $confirmSkip) {
+                if store.waitsForStart { Button("Done without start") { store.completeSet() } }
                 Button("Skip set") { store.skipSet() }
                 Button("Cancel", role: .cancel) {}
             }
@@ -264,7 +265,7 @@ struct SetPanel: View {
         }
     }
 
-    /// ‹ the button ›: Done (or Start hold) on the set up next, Save on a set being fixed.
+    /// ‹ the button ›: Done (or Start, Start hold) on the set up next, Save on a set being fixed.
     @ViewBuilder private func bottomRow(_ entry: Entry, fixing: Bool) -> some View {
         HStack(spacing: 4) {
             ArrowButton(left: true, enabled: store.canStep(-1)) { store.step(-1) }
@@ -286,8 +287,10 @@ struct SetPanel: View {
             } else if entry.isCardio {
                 Spacer()
             } else {
-                Button { store.completeSet() } label: {
-                    Label { Text("Done") } icon: { Image(systemName: "checkmark") }
+                // While its motion is recorded, a set has a Start first.
+                let start = store.waitsForStart
+                Button { start ? store.startSet() : store.completeSet() } label: {
+                    Label { Text(start ? LocalizedStringKey("Start") : LocalizedStringKey("Done")) } icon: { Image(systemName: start ? "play.fill" : "checkmark") }
                         .labelStyle(typeSize.isAccessibilitySize ? AnyLabelStyle(.iconOnly) : AnyLabelStyle(.titleAndIcon))
                 }
                 .buttonStyle(PrimaryButtonStyle())

@@ -2,7 +2,9 @@
 
 "Today" = "Hôm nay";
 "Start workout" = "Bắt đầu buổi tập";
+"Start" = "Bắt đầu";
 "Done" = "Xong";
+"Record motion" = "Ghi chuyển động";
 "Warm-up" = "Khởi động";
 "Reps" = "Reps";
 "Rest" = "Nghỉ";
@@ -113,4 +115,7 @@
 "+%lld more" = "+%lld nữa";
 "On iPhone" = "Trên iPhone";
 "%@ sets" = "%@ hiệp";
+"Done without start" = "Xong mà chưa bấm bắt đầu";
+"Turn on Apple Health on your iPhone to record." = "Bật Apple Sức khỏe trên iPhone để ghi.";
+"How this watch moves in a workout, to train set detection. Every set then has a Start and a Done." = "Cách đồng hồ này chuyển động khi tập, để huấn luyện nhận diện hiệp. Khi đó mỗi hiệp có bắt đầu và kết thúc.";
 "Archived routines stay on your iPhone." = "Lịch tập đã lưu trữ vẫn ở trên iPhone của bạn.";

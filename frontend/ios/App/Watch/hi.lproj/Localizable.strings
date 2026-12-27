@@ -2,7 +2,9 @@
 
 "Today" = "आज";
 "Start workout" = "वर्कआउट शुरू करें";
+"Start" = "शुरू";
 "Done" = "हो गया";
+"Record motion" = "गति रिकॉर्ड करें";
 "Warm-up" = "वार्म-अप";
 "Reps" = "रेप्स";
 "Rest" = "आराम";
@@ -113,4 +115,7 @@
 "+%lld more" = "+%lld और";
 "On iPhone" = "iPhone पर";
 "%@ sets" = "%@ सेट";
+"Done without start" = "बिना शुरू किए पूरा";
+"Turn on Apple Health on your iPhone to record." = "रिकॉर्ड करने के लिए iPhone पर Apple Health चालू करें।";
+"How this watch moves in a workout, to train set detection. Every set then has a Start and a Done." = "वर्कआउट में यह घड़ी कैसे हिलती है, सेट पहचान सिखाने के लिए। तब हर सेट की शुरुआत और अंत होता है।";
 "Archived routines stay on your iPhone." = "आर्काइव की गई रूटीन आपके iPhone पर ही रहती हैं।";

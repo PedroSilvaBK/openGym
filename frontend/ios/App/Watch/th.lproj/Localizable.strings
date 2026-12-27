@@ -2,7 +2,9 @@
 
 "Today" = "วันนี้";
 "Start workout" = "เริ่มออกกำลังกาย";
+"Start" = "เริ่ม";
 "Done" = "เสร็จแล้ว";
+"Record motion" = "บันทึกการเคลื่อนไหว";
 "Warm-up" = "วอร์มอัพ";
 "Reps" = "ครั้ง";
 "Rest" = "พัก";
@@ -113,4 +115,7 @@
 "+%lld more" = "+%lld อื่นๆ";
 "On iPhone" = "บน iPhone";
 "%@ sets" = "%@ เซ็ต";
+"Done without start" = "เสร็จโดยไม่ได้กดเริ่ม";
+"Turn on Apple Health on your iPhone to record." = "เปิด Apple Health บน iPhone เพื่อบันทึก";
+"How this watch moves in a workout, to train set detection. Every set then has a Start and a Done." = "การเคลื่อนไหวของนาฬิกานี้ระหว่างฝึก เพื่อฝึกการตรวจจับเซ็ต แต่ละเซ็ตจะมีจุดเริ่มและจุดจบ";
 "Archived routines stay on your iPhone." = "รูทีนที่เก็บถาวรจะอยู่บน iPhone ของคุณ";

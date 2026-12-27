@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import HealthKit
 import SwiftUI
@@ -84,6 +85,9 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
 
     /// Apple Health: the workout session, its heart rate, and the switch (WorkoutManager).
     let health = WorkoutManager()
+    /// Record motion (MotionRecorder): what the set and rest pages show follows it.
+    let recorder = MotionRecorder()
+    private var recorderChanges: AnyCancellable?
     /// The running workout's animations, by exercise id, from the phone.
     @Published private(set) var clips: [String: ClipFrames] = [:]
     /// What happened to the animations, newest last (the hidden debug screen).
@@ -225,6 +229,8 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
             }
         }
         health.onStatus = { [weak self] in self?.sendStatus() }
+        health.onMeasuring = { [weak self] on in self?.recordMotion(on) }
+        recorderChanges = recorder.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }
         let center = UNUserNotificationCenter.current()
         center.delegate = self
         if !isDemo { center.requestAuthorization(options: [.alert, .sound]) { _, _ in } }
@@ -784,7 +790,10 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         event?["restEnd"] = rests ? nowMs + restFor * 1000 : 0
         // Sent first, saved second: killed in between, the phone still has the tick (and the next
         // snapshot brings it back here); the other way round the tick would be lost on the phone.
-        if let event = event { send(event: event) }
+        if let event = event {
+            send(event: event)
+            recorder.setDone(event, in: w)
+        }
         state = next
         state.restAt = max(state.restAt ?? 0, nowMs - off)
         setStartedAt = now
@@ -813,6 +822,25 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         if !canRateLast { overviewIfDone() }
         // A hold with no rest after it (the other side, or the rest timer off): the next one counts in.
         if heldFor != nil && !rested { autoHoldIfDue() }
+    }
+
+    /// Whether the set up next has a Start before its Done: only while its motion is recorded (a
+    /// hold has its own Start).
+    var waitsForStart: Bool {
+        guard recorder.recording, let w = workout, let e = entry, let si = setIndex, !e.isTimed, !e.isCardio else { return false }
+        return recorder.openSet != Recording.key(w, entry: entryIndex, set: si, side: e.sets[si].sideUp)
+    }
+
+    /// Start on a set whose motion is recorded, from the set page or the rest before it.
+    func startSet() {
+        guard touchAllowed, waitsForStart, let w = workout, let e = entry, let si = setIndex else { return }
+        ackRestOver()
+        if restEndsAt != nil { skipRestAndGo() }
+        recorder.setStarted(w, entry: entryIndex, set: si, side: e.sets[si].sideUp, off: off)
+        // Done comes up under the same finger, or the same double tap.
+        touchLock.lock(at: Date())
+        noteActivity()
+        Haptics.start()
     }
 
     /// A set ticked on the phone while this watch runs the session: the watch has the sensor, so
@@ -903,7 +931,10 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         guard touchAllowed else { return }
         let had = restEndsAt != nil
         skipRest()
-        if had { sendRest(nil) }
+        if had {
+            sendRest(nil)
+            recorder.restSkipped(off: off)
+        }
         // The set page comes back under the finger that hit Skip.
         touchLock.lock(at: Date())
         autoHoldIfDue()
@@ -983,7 +1014,10 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         let end = now.addingTimeInterval(seconds)
         holdStartedAt = now
         holdEndsAt = end
-        if let si = setIndex { holdFor = (entryIndex, si, entry?.sets[si].sideUp, entry?.sets[si].sid) }
+        if let w = workout, let si = setIndex {
+            holdFor = (entryIndex, si, entry?.sets[si].sideUp, entry?.sets[si].sid)
+            recorder.setStarted(w, entry: entryIndex, set: si, side: entry?.sets[si].sideUp, off: off)
+        }
         Haptics.start()
         holdTimer?.invalidate()
         holdTimer = Timer.scheduledTimer(withTimeInterval: seconds, repeats: false) { [weak self] _ in
@@ -1722,6 +1756,32 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { self.updateLink() }
     }
 
+    /* ---------- the motion recordings (MotionRecorder) ---------- */
+
+    /// The workout session started or stopped measuring: a recording runs along with it.
+    private func recordMotion(_ measuring: Bool) {
+        if measuring { recorder.begin(session: workout.map(Recording.session) ?? [:]); return }
+        recorder.finish(heart: health.heartSamples)
+        sendRecordings()
+    }
+
+    /// Every finished recording that is not on its way already, also one an earlier launch left behind.
+    private func sendRecordings() {
+        let session = WCSession.default
+        guard !isDemo, WCSession.isSupported(), session.activationState == .activated else { return }
+        let underway = Set(session.outstandingFileTransfers.compactMap { $0.file.metadata?["name"] as? String })
+        for url in recorder.finished() where !underway.contains(url.lastPathComponent) {
+            session.transferFile(url, metadata: ["kind": "recording", "name": url.lastPathComponent])
+        }
+    }
+
+    /// Deleted here once the phone has it; one that failed goes again after the next workout or launch.
+    func session(_ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: Error?) {
+        guard let name = fileTransfer.file.metadata?["name"] as? String else { return }
+        if let error = error { log("\(name): \(error.localizedDescription)"); return }
+        try? FileManager.default.removeItem(at: MotionRecorder.directory.appendingPathComponent(name))
+    }
+
     /* ---------- the animations ---------- */
 
     private func log(_ line: String) {
@@ -1781,7 +1841,10 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
         // The phone's latest snapshot: also what a watch app opened mid-workout picks the session up from.
         receive(session.receivedApplicationContext)
-        DispatchQueue.main.async { self.flushOutbox() }
+        DispatchQueue.main.async {
+            self.flushOutbox()
+            self.sendRecordings()
+        }
         sendStatus()
         updateLink()
     }
@@ -1907,6 +1970,8 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
                     self.state.efforts = Dictionary(uniqueKeysWithValues: zip(w.entries.indices, [2.0, 2.5, 1.0, 3.0]).map { (SessionCore.placeKey(w, entry: $0, set: 0), $1) })
                 }
             case "music": self.tab = .music
+            // Record motion on ("-recordMotion YES -OpenGymWatchFakeMotion"): RecordMotionUITests.
+            case "recording": self.recordMotion(true)
             case "prompt": self.idleMinutes = 47; self.idleEndsAt = Date().addingTimeInterval(180); self.askDone = true
             case "left": self.idleLeft = true; self.idleEndsAt = Date().addingTimeInterval(240); self.askDone = true
             case "go": self.goAt = .distantFuture

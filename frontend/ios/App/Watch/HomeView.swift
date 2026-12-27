@@ -58,6 +58,7 @@ struct HomeView: View {
                         .padding(.top, 4)
                     // A workout finished here with the phone away: its sets are still on their way.
                     SyncLine(showSynced: false).padding(.top, 4)
+                    if store.recorder.available { RecordMotionSwitch(recorder: store.recorder, health: store.health).padding(.top, 4) }
                     VersionLine(onLongPress: { debug = true })
                 }
                 .padding(.horizontal, 2)
@@ -162,6 +163,28 @@ struct LogoMark: View {
             .fill(OpenGymLogo.green)
             .frame(width: 60, height: 30)
             .accessibilityHidden(true)
+    }
+}
+
+/// Training data for set detection (MotionRecorder), this watch's own choice. It records along with
+/// the Apple Health session, which is what keeps the app running with the wrist down.
+struct RecordMotionSwitch: View {
+    @ObservedObject var recorder: MotionRecorder
+    @ObservedObject var health: WorkoutManager
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Toggle(isOn: $recorder.enabled) { Text("Record motion").lineLimit(2).minimumScaleFactor(0.8) }
+                .font(.system(.body, design: .rounded))
+                .padding(.horizontal, 12)
+                .frame(minHeight: Theme.tap)
+                .background(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous).fill(Theme.surface))
+            Text(recorder.enabled && health.status != "on"
+                 ? LocalizedStringKey("Turn on Apple Health on your iPhone to record.")
+                 : LocalizedStringKey("How this watch moves in a workout, to train set detection. Every set then has a Start and a Done."))
+                .font(.footnote)
+                .foregroundStyle(Theme.label2)
+        }
     }
 }
 

@@ -2,7 +2,9 @@
 
 "Today" = "Сегодня";
 "Start workout" = "Начать тренировку";
+"Start" = "Старт";
 "Done" = "Готово";
+"Record motion" = "Записывать движения";
 "Warm-up" = "Разминка";
 "Reps" = "Повт.";
 "Rest" = "Отдых";
@@ -113,4 +115,7 @@
 "+%lld more" = "ещё %lld";
 "On iPhone" = "На iPhone";
 "%@ sets" = "Подходов: %@";
+"Done without start" = "Готово без старта";
+"Turn on Apple Health on your iPhone to record." = "Для записи нужно включить Apple Здоровье на iPhone.";
+"How this watch moves in a workout, to train set detection. Every set then has a Start and a Done." = "Как часы движутся на тренировке, для обучения распознаванию подходов. У каждого подхода тогда есть старт и конец.";
 "Archived routines stay on your iPhone." = "Архивные тренировки остаются на iPhone.";

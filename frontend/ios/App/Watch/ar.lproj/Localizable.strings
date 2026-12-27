@@ -2,7 +2,9 @@
 
 "Today" = "اليوم";
 "Start workout" = "بدء التمرين";
+"Start" = "بدء";
 "Done" = "تم";
+"Record motion" = "تسجيل الحركة";
 "Warm-up" = "إحماء";
 "Reps" = "التكرارات";
 "Rest" = "راحة";
@@ -113,4 +115,7 @@
 "+%lld more" = "+%lld أخرى";
 "On iPhone" = "على iPhone";
 "%@ sets" = "%@ مجموعات";
+"Done without start" = "تم دون بدء";
+"Turn on Apple Health on your iPhone to record." = "فعّل Apple Health على iPhone للتسجيل.";
+"How this watch moves in a workout, to train set detection. Every set then has a Start and a Done." = "كيف تتحرك هذه الساعة أثناء التمرين، لتدريب اكتشاف المجموعات. عندها يكون لكل مجموعة بداية ونهاية.";
 "Archived routines stay on your iPhone." = "تبقى الروتينات المؤرشفة على iPhone.";

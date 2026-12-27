@@ -2,7 +2,9 @@
 
 "Today" = "Tänään";
 "Start workout" = "Aloita treeni";
+"Start" = "Aloita";
 "Done" = "Valmis";
+"Record motion" = "Tallenna liike";
 "Warm-up" = "Lämmittely";
 "Reps" = "Toistot";
 "Rest" = "Tauko";
@@ -113,4 +115,7 @@
 "+%lld more" = "+%lld lisää";
 "On iPhone" = "iPhonessa";
 "%@ sets" = "%@ sarjaa";
+"Done without start" = "Valmis ilman aloitusta";
+"Turn on Apple Health on your iPhone to record." = "Ota Apple Terveys käyttöön iPhonella, niin voit tallentaa.";
+"How this watch moves in a workout, to train set detection. Every set then has a Start and a Done." = "Miten tämä kello liikkuu treenissä, sarjojen tunnistuksen opettamiseen. Jokaisella sarjalla on silloin alku ja loppu.";
 "Archived routines stay on your iPhone." = "Arkistoidut ohjelmat jäävät iPhoneesi.";

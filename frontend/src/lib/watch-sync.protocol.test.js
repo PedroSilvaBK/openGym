@@ -320,7 +320,7 @@ describe('a rest paused on the phone, on the Apple Watch', () => {
     const { resolve } = await import('node:path')
     const rest = readFileSync(resolve('ios/App/Watch/RestHold.swift'), 'utf8')
     expect(rest).not.toMatch(/\.disabled\(store\.restPausedAt != nil\)/)
-    const skip = rest.match(/Button \{ store\.skipRestAndGo\(\) \}[\s\S]*?\n(\s*)Button \{ store\.addRest/)
+    const skip = rest.match(/Button \{[^}]*store\.skipRestAndGo\(\) \}[\s\S]*?\n(\s*)Button \{ store\.addRest/)
     expect(skip).not.toBeNull()
     expect(skip[0]).not.toMatch(/\.disabled\(/)
     for (const b of ['minusRest()', 'addRest(15)']) {

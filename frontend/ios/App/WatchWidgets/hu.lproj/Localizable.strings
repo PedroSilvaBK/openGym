@@ -2,7 +2,9 @@
 
 "Today" = "Ma";
 "Start workout" = "Edzés indítása";
+"Start" = "Indítás";
 "Done" = "Kész";
+"Record motion" = "Mozgás rögzítése";
 "Warm-up" = "Bemelegítés";
 "Reps" = "Ism.";
 "Rest" = "Pihenő";
@@ -113,4 +115,7 @@
 "+%lld more" = "+%lld további";
 "On iPhone" = "iPhone-on";
 "%@ sets" = "%@ sorozat";
+"Done without start" = "Kész, indítás nélkül";
+"Turn on Apple Health on your iPhone to record." = "A rögzítéshez kapcsold be az Apple Egészséget az iPhone-on.";
+"How this watch moves in a workout, to train set detection. Every set then has a Start and a Done." = "Hogyan mozog ez az óra edzés közben, a sorozatfelismerés tanításához. Ilyenkor minden sorozatnak van kezdete és vége.";
 "Archived routines stay on your iPhone." = "Az archivált rutinok az iPhone-odon maradnak.";

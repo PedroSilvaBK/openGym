@@ -113,6 +113,10 @@ final class WorkoutManager: NSObject, ObservableObject, HKWorkoutSessionDelegate
 
     /// Told when the status changes (SessionStore reports it to the phone).
     var onStatus: (() -> Void)?
+    /// Told when the session starts or resumes measuring (true), and when it pauses or is over
+    /// (false), at that moment: `running` follows an end a little later, and not when the next
+    /// session has started by then. The motion recording goes with it.
+    var onMeasuring: ((Bool) -> Void)?
 
     /// The workout's id, for Apple Health's sync identifier (the phone writes none of its own then).
     private var workoutId: String?
@@ -163,6 +167,7 @@ final class WorkoutManager: NSObject, ObservableObject, HKWorkoutSessionDelegate
         tag()
         startQuery(from: now)
         running = true
+        onMeasuring?(true)
     }
 
     /// A new session of the planned type and its builder, when Apple Health is on.
@@ -199,6 +204,7 @@ final class WorkoutManager: NSObject, ObservableObject, HKWorkoutSessionDelegate
     func pause() {
         guard let s = session, !paused else { return }
         paused = true
+        onMeasuring?(false)
         // Still starting (just made): it pauses once it runs (workoutSession(_:didChangeTo:)).
         if s.state == .running { s.pause() }
     }
@@ -207,6 +213,7 @@ final class WorkoutManager: NSObject, ObservableObject, HKWorkoutSessionDelegate
         guard paused else { return }
         paused = false
         session?.resume()
+        onMeasuring?(true)
     }
 
     /// The app was killed (or crashed) with a workout session running: watchOS kept the session and
@@ -256,6 +263,7 @@ final class WorkoutManager: NSObject, ObservableObject, HKWorkoutSessionDelegate
                 self.startQuery(from: s.startDate ?? Date())
                 self.running = true
                 if pausedNow() { self.pause() }
+                if !self.paused { self.onMeasuring?(true) }
             }
         }
     }
@@ -356,6 +364,7 @@ final class WorkoutManager: NSObject, ObservableObject, HKWorkoutSessionDelegate
             if let totals = totals { DispatchQueue.main.async { totals(hr) } }
             return
         }
+        onMeasuring?(false)
         session = nil
         builder = nil
         paused = false
@@ -418,6 +427,7 @@ final class WorkoutManager: NSObject, ObservableObject, HKWorkoutSessionDelegate
     /// next set or hold starts a fresh one. A session we ended ourselves is already gone from `session`.
     private func lost(_ s: HKWorkoutSession) {
         guard let current = session, current === s else { return }
+        onMeasuring?(false)
         let b = builder
         session = nil
         builder = nil

@@ -49,11 +49,21 @@ struct SessionBadges: View {
         if !(store.tab == .set && store.restPanel) {
             HStack(spacing: 4) {
                 if store.tab == .set { SetPill() }
+                if store.recorder.recording { RecordingDot() }
                 SyncPill()
                 // Metrics shows the heart rate big itself.
                 if store.show.showHr && store.tab != .metrics { HeartRateBadge(health: store.health) }
             }
         }
+    }
+}
+
+/// This workout's motion is being recorded.
+struct RecordingDot: View {
+    var body: some View {
+        Circle().fill(Theme.red).frame(width: 8, height: 8)
+            .accessibilityElement()
+            .accessibilityLabel(Text("Record motion"))
     }
 }
 

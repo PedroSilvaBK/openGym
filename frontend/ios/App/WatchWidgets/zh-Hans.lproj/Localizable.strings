@@ -2,7 +2,9 @@
 
 "Today" = "今天";
 "Start workout" = "开始训练";
+"Start" = "开始";
 "Done" = "完成";
+"Record motion" = "记录动作";
 "Warm-up" = "热身";
 "Reps" = "次数";
 "Rest" = "休息";
@@ -113,4 +115,7 @@
 "+%lld more" = "还有 %lld 个";
 "On iPhone" = "在 iPhone 上";
 "%@ sets" = "%@ 组";
+"Done without start" = "未按开始直接完成";
+"Turn on Apple Health on your iPhone to record." = "在 iPhone 上打开 Apple 健康即可记录。";
+"How this watch moves in a workout, to train set detection. Every set then has a Start and a Done." = "训练时这块手表的动作，用于训练组次识别。此时每组都有开始和完成。";
 "Archived routines stay on your iPhone." = "已归档的训练计划会保留在你的 iPhone 上。";

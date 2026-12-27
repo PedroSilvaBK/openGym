@@ -2,7 +2,9 @@
 
 "Today" = "Šiandien";
 "Start workout" = "Pradėti treniruotę";
+"Start" = "Pradėti";
 "Done" = "Atlikta";
+"Record motion" = "Įrašyti judesius";
 "Warm-up" = "Apšilimas";
 "Reps" = "Kartojimai";
 "Rest" = "Poilsis";
@@ -113,4 +115,7 @@
 "+%lld more" = "+%lld daugiau";
 "On iPhone" = "Baigta iPhone";
 "%@ sets" = "Serijų: %@";
+"Done without start" = "Atlikta be pradžios";
+"Turn on Apple Health on your iPhone to record." = "Kad įrašytumėte, „iPhone“ įjunkite „Apple Health“.";
+"How this watch moves in a workout, to train set detection. Every set then has a Start and a Done." = "Kaip šis laikrodis juda per treniruotę, serijų atpažinimui mokyti. Tada kiekviena serija turi pradžią ir pabaigą.";
 "Archived routines stay on your iPhone." = "Suarchyvuotos programos lieka tavo iPhone.";

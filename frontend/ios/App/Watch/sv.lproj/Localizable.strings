@@ -2,7 +2,9 @@
 
 "Today" = "Idag";
 "Start workout" = "Starta passet";
+"Start" = "Starta";
 "Done" = "Klar";
+"Record motion" = "Spela in rörelse";
 "Warm-up" = "Uppvärmning";
 "Reps" = "Reps";
 "Rest" = "Vila";
@@ -113,4 +115,7 @@
 "+%lld more" = "+%lld till";
 "On iPhone" = "På iPhone";
 "%@ sets" = "%@ set";
+"Done without start" = "Klart utan start";
+"Turn on Apple Health on your iPhone to record." = "Slå på Apple Hälsa på din iPhone för att spela in.";
+"How this watch moves in a workout, to train set detection. Every set then has a Start and a Done." = "Hur klockan rör sig under passet, för att träna upp setigenkänning. Varje set har då en start och ett slut.";
 "Archived routines stay on your iPhone." = "Arkiverade rutiner stannar på din iPhone.";

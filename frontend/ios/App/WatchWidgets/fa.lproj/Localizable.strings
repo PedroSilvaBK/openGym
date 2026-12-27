@@ -2,7 +2,9 @@
 
 "Today" = "امروز";
 "Start workout" = "شروع تمرین";
+"Start" = "شروع";
 "Done" = "انجام شد";
+"Record motion" = "ضبط حرکت";
 "Warm-up" = "گرم‌کردن";
 "Reps" = "تکرار";
 "Rest" = "استراحت";
@@ -113,4 +115,7 @@
 "+%lld more" = "+%lld مورد دیگر";
 "On iPhone" = "در iPhone";
 "%@ sets" = "%@ ست";
+"Done without start" = "انجام شد بدون شروع";
+"Turn on Apple Health on your iPhone to record." = "برای ضبط، Apple Health را در iPhone روشن کنید.";
+"How this watch moves in a workout, to train set detection. Every set then has a Start and a Done." = "حرکت این ساعت هنگام تمرین، برای آموزش تشخیص ست. در این حالت هر ست یک شروع و یک پایان دارد.";
 "Archived routines stay on your iPhone." = "روتین‌های بایگانی‌شده روی iPhone شما می‌مانند.";

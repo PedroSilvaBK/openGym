@@ -2,7 +2,9 @@
 
 "Today" = "Hoy";
 "Start workout" = "Empezar entrenamiento";
+"Start" = "Empezar";
 "Done" = "Listo";
+"Record motion" = "Grabar movimiento";
 "Warm-up" = "Calentamiento";
 "Reps" = "Reps";
 "Rest" = "Descanso";
@@ -113,4 +115,7 @@
 "+%lld more" = "+%lld más";
 "On iPhone" = "En el iPhone";
 "%@ sets" = "%@ series";
+"Done without start" = "Hecha sin inicio";
+"Turn on Apple Health on your iPhone to record." = "Activa Apple Salud en tu iPhone para grabar.";
+"How this watch moves in a workout, to train set detection. Every set then has a Start and a Done." = "Cómo se mueve este reloj al entrenar, para entrenar la detección de series. Cada serie tiene entonces un inicio y un final.";
 "Archived routines stay on your iPhone." = "Las rutinas archivadas se quedan en tu iPhone.";
