@@ -263,6 +263,9 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <a class="side-link" href="#media"><b>Media</b></a>
   </div>
   <div class="side-group">
+    <a class="side-link" href="#recordings"><b>Watch recordings</b></a>
+  </div>
+  <div class="side-group">
     <a class="side-link" href="#coach"><b>AI Coach</b></a>
   </div>
   <div class="side-group">
@@ -309,6 +312,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   <div class="ref-toc-group"><a class="ref-toc-a" href="#push">Push</a></div>
   <div class="ref-toc-group"><a class="ref-toc-a" href="#activity">Activity</a></div>
   <div class="ref-toc-group"><a class="ref-toc-a" href="#media">Media</a></div>
+  <div class="ref-toc-group"><a class="ref-toc-a" href="#recordings">Watch recordings</a></div>
   <div class="ref-toc-group"><a class="ref-toc-a" href="#coach">AI Coach</a></div>
   <div class="ref-toc-group"><a class="ref-toc-a" href="#integrations">Integrations</a></div>
   <div class="ref-toc-group"><a class="ref-toc-a" href="#tokens">Scoped tokens</a></div>
@@ -333,7 +337,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   <p class="api-facts">
     <span>OpenAPI 3.1.0</span>
     <span>openGym v1.4.6</span>
-    <span>177 endpoints</span>
+    <span>185 endpoints</span>
     <span>AGPL-3.0-or-later</span>
   </p>
 
@@ -431,7 +435,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <div class="ptab">
   <div class="prow rrow">
     <span class="r-code s2">200</span>
-    <span class="p-desc">Instance flags, plus the Coach block for a signed-in caller.<span class="r-sig">{ invite_only: boolean, allow_guest: boolean, signed_in: boolean, gzip_body: boolean, coach: object | null, password_login: always true, oidc: object, default_lang: string, media: <a href="#schema-MediaConfig">MediaConfig</a>, integrations: object }</span></span>
+    <span class="p-desc">Instance flags, plus the Coach block for a signed-in caller.<span class="r-sig">{ invite_only: boolean, allow_guest: boolean, signed_in: boolean, gzip_body: boolean, coach: object | null, password_login: always true, oidc: object, default_lang: string, media: <a href="#schema-MediaConfig">MediaConfig</a>, recordings: object, integrations: object }</span></span>
   </div>
     </div>
   </div>
@@ -2768,6 +2772,215 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   <div class="prow rrow">
     <span class="r-code s4">429</span>
     <span class="p-desc">More than 10 sweeps this hour (<code>locked</code>).<span class="r-sig"><code>{&quot;error&quot;:&quot;too many uploads, try again later&quot;}</code></span></span>
+  </div>
+    </div>
+  </div>
+</details>
+  </div>
+</section>
+
+<section class="api-sec" id="recordings">
+  <h2>Watch recordings</h2>
+  <p class="sub">Apple Watch training data for set detection: a workout's motion at 100 Hz and its labels, uploaded by the paired phone in chunks (ml/README.md). Stored per profile under DATA_DIR/recordings. Off by default: every route here is a 404 unless the instance sets <code>RECORDINGS=1</code>.</p>
+  <div class="eps">
+
+<details class="ep" id="op-listRecordings">
+  <summary>
+    <span class="m get">GET</span>
+    <span class="ep-path"><code>/api/recordings</code></span>
+    <span class="ep-chev" aria-hidden="true"></span>
+    <span class="ep-sum">List your Apple Watch recordings</span>
+  </summary>
+  <div class="ep-body">
+<p>Every complete recording in the caller's folder (one whose manifest has arrived), oldest first, with how many sets were labelled in it.</p>
+    <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
+
+
+    <p class="ep-h">Responses</p>
+    <div class="ptab">
+  <div class="prow rrow">
+    <span class="r-code s2">200</span>
+    <span class="p-desc">The recordings.<span class="r-sig">{ recordings: <a href="#schema-Recording">Recording</a>[] }</span></span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">401</span>
+    <span class="p-desc">No session, expired/revoked session, or a disabled account.<span class="r-sig"><code>{&quot;error&quot;:&quot;not signed in&quot;}</code></span></span>
+  </div>
+    </div>
+  </div>
+</details>
+
+<details class="ep" id="op-getRecording">
+  <summary>
+    <span class="m get">GET</span>
+    <span class="ep-path"><code>/api/recordings/{name}</code></span>
+    <span class="ep-chev" aria-hidden="true"></span>
+    <span class="ep-sum">Download a recording's motion or manifest</span>
+  </summary>
+  <div class="ep-body">
+<p><code>?file=motion</code> (the raw float32 rows, see ml/README.md) or <code>?file=json</code> (the manifest, the default), as an attachment. Only from the caller's own folder.</p>
+    <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
+<p class="ep-h">Query parameters</p><div class="ptab">
+  <div class="prow">
+    <span class="p-name">file</span>
+    <span class="p-type">&quot;json&quot; | &quot;motion&quot;</span>
+    <span class="p-desc"></span>
+  </div>
+</div>
+
+    <p class="ep-h">Responses</p>
+    <div class="ptab">
+  <div class="prow rrow">
+    <span class="r-code s2">200</span>
+    <span class="p-desc">The file.<span class="r-sig">object</span></span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">400</span>
+    <span class="p-desc">Not a recording name, or not <code>json</code>/<code>motion</code>.</span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">401</span>
+    <span class="p-desc">No session, expired/revoked session, or a disabled account.<span class="r-sig"><code>{&quot;error&quot;:&quot;not signed in&quot;}</code></span></span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">404</span>
+    <span class="p-desc">No such recording in the caller's folder.</span>
+  </div>
+    </div>
+  </div>
+</details>
+
+<details class="ep" id="op-deleteRecording">
+  <summary>
+    <span class="m delete">DELETE</span>
+    <span class="ep-path"><code>/api/recordings/{name}</code></span>
+    <span class="ep-chev" aria-hidden="true"></span>
+    <span class="ep-sum">Delete a recording</span>
+  </summary>
+  <div class="ep-body">
+<p>Both files, and any upload of that name still in progress.</p>
+    <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
+
+
+    <p class="ep-h">Responses</p>
+    <div class="ptab">
+  <div class="prow rrow">
+    <span class="r-code s2">200</span>
+    <span class="p-desc">Deleted.<span class="r-sig">{ ok: boolean }</span></span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">401</span>
+    <span class="p-desc">No session, expired/revoked session, or a disabled account.<span class="r-sig"><code>{&quot;error&quot;:&quot;not signed in&quot;}</code></span></span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">404</span>
+    <span class="p-desc">No such recording.</span>
+  </div>
+    </div>
+  </div>
+</details>
+
+<details class="ep" id="op-uploadRecordingChunk">
+  <summary>
+    <span class="m post">POST</span>
+    <span class="ep-path"><code>/api/recordings/{name}/chunk</code></span>
+    <span class="ep-chev" aria-hidden="true"></span>
+    <span class="ep-sum">Upload a piece of a recording's motion file</span>
+  </summary>
+  <div class="ep-body">
+<p>Raw bytes appended at <code>?offset=</code> — at most <code>chunkBytes</code> (4 MiB), so every request fits the 5 MB the web container allows under /api/. The answer is always how much the server holds: a chunk already received answers with the same size and is not appended twice, and an offset past what the server holds is a 409 whose <code>size</code> says where to resume. Counts against the profile's quota (<code>RECORDINGS_QUOTA_MB</code>, 4096 by default) and stops while the disk has less than <code>RECORDINGS_MIN_FREE_MB</code> free. 600 requests an hour.</p>
+    <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
+<p class="ep-h">Query parameters</p><div class="ptab">
+  <div class="prow">
+    <span class="p-name">offset<em class="p-req" title="required">required</em></span>
+    <span class="p-type">integer <span class="p-hint">(0&ndash;)</span></span>
+    <span class="p-desc"></span>
+  </div>
+</div>
+
+    <p class="ep-h">Responses</p>
+    <div class="ptab">
+  <div class="prow rrow">
+    <span class="r-code s2">200</span>
+    <span class="p-desc">Held so far.<span class="r-sig">{ size: integer }</span></span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">400</span>
+    <span class="p-desc">A bad name or offset.</span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">401</span>
+    <span class="p-desc">No session, expired/revoked session, or a disabled account.<span class="r-sig"><code>{&quot;error&quot;:&quot;not signed in&quot;}</code></span></span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">409</span>
+    <span class="p-desc"><code>offset</code>: resume from <code>size</code>. <code>exists</code>: that recording is already complete.</span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">413</span>
+    <span class="p-desc"><code>chunk-too-large</code>, <code>too-large</code> (past <code>RECORDINGS_MAX_MB</code>) or <code>quota</code>.</span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">429</span>
+    <span class="p-desc">Hourly budget spent; <code>Retry-After</code> says when.</span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s5">507</span>
+    <span class="p-desc">The server's disk is nearly full.</span>
+  </div>
+    </div>
+  </div>
+</details>
+
+<details class="ep" id="op-finishRecording">
+  <summary>
+    <span class="m post">POST</span>
+    <span class="ep-path"><code>/api/recordings/{name}/finish</code></span>
+    <span class="ep-chev" aria-hidden="true"></span>
+    <span class="ep-sum">Complete a recording with its manifest</span>
+  </summary>
+  <div class="ep-body">
+<p>The watch's manifest (<code>format: opengym-watch-motion</code>) and the motion file's total <code>size</code> and <code>sha256</code>. A mismatch with what was uploaded is a 409 (<code>incomplete</code>, with the size held) or a 422 (<code>hash-mismatch</code>, and the partial upload is dropped). Repeating a finish that already succeeded answers the same recording.</p>
+    <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
+
+<p class="ep-h">Request body <span class="p-hint">(JSON)</span></p><div class="ptab">
+  <div class="prow">
+    <span class="p-name">manifest<em class="p-req" title="required">required</em></span>
+    <span class="p-type">object</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">size<em class="p-req" title="required">required</em></span>
+    <span class="p-type">integer</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">sha256<em class="p-req" title="required">required</em></span>
+    <span class="p-type">string</span>
+    <span class="p-desc"></span>
+  </div>
+</div>
+    <p class="ep-h">Responses</p>
+    <div class="ptab">
+  <div class="prow rrow">
+    <span class="r-code s2">200</span>
+    <span class="p-desc">Stored.<span class="r-sig"><a href="#schema-Recording">Recording</a></span></span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">400</span>
+    <span class="p-desc">Not a watch manifest.</span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">401</span>
+    <span class="p-desc">No session, expired/revoked session, or a disabled account.<span class="r-sig"><code>{&quot;error&quot;:&quot;not signed in&quot;}</code></span></span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">409</span>
+    <span class="p-desc">The motion file is not all there yet; <code>size</code> is what the server holds.</span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">422</span>
+    <span class="p-desc">The motion file does not match its sha256.</span>
   </div>
     </div>
   </div>
@@ -8692,6 +8905,49 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="p-name">sets</span>
     <span class="p-type">always true</span>
     <span class="p-desc">This instance also keeps the files of a form video filmed for one set (<code>workouts[].entries[].sets[].media</code>, v1.4.4). Absent on an instance from before; the app then keeps a set's video on the phone that filmed it and never uploads it.</span>
+  </div>
+</div>
+  </div>
+</details>
+
+<details class="ep sch" id="schema-Recording">
+  <summary>
+    <span class="sch-name"><code>Recording</code></span>
+    <span class="ep-chev" aria-hidden="true"></span>
+    <span class="ep-sum"></span>
+  </summary>
+  <div class="ep-body">
+
+<div class="ptab">
+  <div class="prow">
+    <span class="p-name">name</span>
+    <span class="p-type">string</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">bytes</span>
+    <span class="p-type">integer</span>
+    <span class="p-desc">Both files together.</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">start</span>
+    <span class="p-type">integer</span>
+    <span class="p-desc">Epoch ms the recording started.</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">end</span>
+    <span class="p-type">integer</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">sets</span>
+    <span class="p-type">integer</span>
+    <span class="p-desc">Sets labelled with a Done.</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">session</span>
+    <span class="p-type">string</span>
+    <span class="p-desc">The workout's name.</span>
   </div>
 </div>
   </div>

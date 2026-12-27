@@ -153,6 +153,10 @@ api:
     MEDIA_GC_GRACE_DAYS: ""
     MEDIA_UPLOADS_PER_HOUR: ""
     MEDIA_MIN_FREE_MB: ""
+    RECORDINGS: ""           # "1" = take Apple Watch recordings (ml/README.md)
+    RECORDINGS_QUOTA_MB: ""
+    RECORDINGS_MAX_MB: ""
+    RECORDINGS_MIN_FREE_MB: ""
     VAPID_SUBJECT: ""        # e.g. mailto:you@example.com
     COACH_DISABLED: ""       # "1" = Coach kill switch
     COACH_JOB_TIMEOUT_MS: ""

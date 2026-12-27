@@ -1010,6 +1010,23 @@ carries such a track is refused rather than uploaded with it). WebM videos are u
 recorded. The server never decodes or changes a file. Like everything else in `./data`, the files
 are not encrypted at rest — whoever can read that folder can see them.
 
+### Apple Watch recordings (optional)
+
+With `RECORDINGS=1` in `.env` the paired iPhone app uploads the motion its Apple Watch recorded
+during workouts, as training data for set detection ([ml/README.md](../ml/README.md)). Each profile
+switches recording on at its own watch, and the files are kept in
+`./data/recordings/<profile id>/`, roughly 20 MB per hour of training. Only their owner can list,
+download or delete them over the API, and they go with the profile.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `RECORDINGS` | off | `1` takes recordings; without it the phone keeps them to share |
+| `RECORDINGS_QUOTA_MB` | `4096` | space per profile; `0` = no cap |
+| `RECORDINGS_MAX_MB` | `200` | one recording |
+| `RECORDINGS_MIN_FREE_MB` | `512` | uploads are refused while the disk under `./data` has less free; `0` = no floor |
+
+Uploads go in chunks under the 5 MB the web container allows on `/api/`, so a proxy needs no change.
+
 ## 6. Backups
 
 Everything is in `./data`:

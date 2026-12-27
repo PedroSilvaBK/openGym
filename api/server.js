@@ -38,6 +38,7 @@ import {
 import { startAdminSocket } from './admin-socket.js';
 import { installShutdown } from './shutdown.js';
 import { createMediaStore, mediaLimits, mediaConfig, MediaError, HASH_RE } from './media.js';
+import { createRecordingStore, recordingLimits, readChunk, RecordingError, CHUNK_BYTES } from './recordings.js';
 import { effectiveRoutineId } from './queue.js';
 import { stampPut, highestStamp } from './sync-stamps.js';
 import { atomicWrite as durableWrite } from './durable.js';
@@ -1630,6 +1631,7 @@ function removeAccount(u) {
   try { coachJobs.removeUser(u.id); } catch (e) { console.error('coach: could not remove the record of', u.id, e.message); }
   // Their photos and videos — the one place a profile's folder under uploads/ is removed.
   try { MEDIA.removeUser(u.id); } catch (e) { console.error('media: could not remove uploads of', u.id, e.message); }
+  try { RECORDINGS.removeUser(u.id); } catch (e) { console.error('recordings: could not remove those of', u.id, e.message); }
   // Their integrations: connections, sealed secrets and anything still waiting to be sent.
   try { integrations.removeUser(u.id); } catch (e) { console.error('integrations: could not remove', u.id, e.message); }
   // Their grants, consents, roles and sharing log; as a trainer their name leaves members' logs.
@@ -2353,6 +2355,78 @@ const mediaRoutes = {
   }
 };
 
+/* ---------- Apple Watch recordings (api/recordings.js) ---------- */
+// Training data for set detection (ml/README.md): a workout's motion and its labels, uploaded by
+// the paired phone in chunks that fit the 5 MB /api/ body cap. RECORDINGS=1 adds the routes and
+// the /api/config block; the store is there either way, for removeAccount.
+const REC_LIMITS = recordingLimits(process.env);
+const REC_ON = REC_LIMITS.enabled;
+const RECORDINGS = createRecordingStore({ dir: path.join(DATA, 'recordings'), limits: REC_LIMITS });
+// A long workout is about ten chunks, so this is a phone catching up on a backlog.
+const REC_BURST = createWindow({ max: 600, windowMs: 3600000 });
+if (REC_ON) {
+  setInterval(() => {
+    REC_BURST.sweep();
+    try { RECORDINGS.cleanPartial(); } catch (e) { console.error('recordings: cleanup failed', e.message); }
+  }, 3600000).unref();
+}
+function recordingThrottle(user) {
+  const wait = REC_BURST.take(user.id);
+  if (wait) throw new RecordingError(429, 'locked', { retryAfter: wait }, { 'Retry-After': String(wait) });
+}
+async function sendRecordingFile(res, file, name, kind) {
+  res.writeHead(200, {
+    'Content-Type': kind === 'json' ? 'application/json' : 'application/octet-stream',
+    'Content-Length': String(fs.statSync(file).size),
+    'Content-Disposition': `attachment; filename="${name}.${kind}"`,
+    'Cache-Control': 'private, no-store',
+    'X-Content-Type-Options': 'nosniff',
+    'Content-Security-Policy': "default-src 'none'; sandbox",
+    'Cross-Origin-Resource-Policy': 'same-origin'
+  });
+  try { await pipeline(fs.createReadStream(file), res); }
+  catch { res.destroy(); }   // the client went away mid-download; nothing left to answer
+}
+
+const recordingRoutes = {
+  'GET /api/recordings': async (req, res) => {
+    const user = readSession(req);
+    if (!user) return json(res, 401, { error: 'not signed in' });
+    json(res, 200, { recordings: RECORDINGS.list(user.id) });
+  },
+  // One chunk of the motion file at ?offset=N, as raw bytes. Answers how much the server holds.
+  'POST /api/recordings/{name}/chunk': async (req, res) => {
+    const user = readSession(req);
+    if (!user) return json(res, 401, { error: 'not signed in' });
+    recordingThrottle(user);
+    const offset = Number(new URL(req.url, 'http://x').searchParams.get('offset') ?? NaN);
+    json(res, 200, RECORDINGS.append(user.id, req.recordingName, offset, await readChunk(req)));
+  },
+  // The manifest, with the motion file's size and sha256: the recording is complete.
+  'POST /api/recordings/{name}/finish': async (req, res) => {
+    const user = readSession(req);
+    if (!user) return json(res, 401, { error: 'not signed in' });
+    recordingThrottle(user);
+    const r = RECORDINGS.finish(user.id, req.recordingName, await readBody(req));
+    audit(req, 'recordings.upload', { user, msg: `${r.name}: ${r.sets} set(s), ${(r.bytes / 1048576).toFixed(1)} MB` });
+    json(res, 200, r);
+  },
+  'GET /api/recordings/{name}': async (req, res) => {
+    const user = readSession(req);
+    if (!user) return json(res, 401, { error: 'not signed in' });
+    const kind = new URL(req.url, 'http://x').searchParams.get('file') || 'json';
+    const file = RECORDINGS.file(user.id, req.recordingName, kind);
+    if (!file) return json(res, 404, { error: 'not found' });
+    await sendRecordingFile(res, file, req.recordingName, kind);
+  },
+  'DELETE /api/recordings/{name}': async (req, res) => {
+    const user = readSession(req);
+    if (!user) return json(res, 401, { error: 'not signed in' });
+    if (!RECORDINGS.remove(user.id, req.recordingName)) return json(res, 404, { error: 'not found' });
+    json(res, 200, { ok: true });
+  }
+};
+
 /* ---------- the community library (library/) ---------- */
 // Items people chose to share with everyone on this server, their files apart from uploads/,
 // and the blocklist (removed files plus every built-in catalogue file, by hash).
@@ -2630,6 +2704,8 @@ const routes = {
       // Public like the two flags above: the caps are not a secret, and the absence of the
       // block is how the app knows this server does not take photos and videos at all.
       ...(MEDIA_ON ? { media: mediaConfig(MEDIA_LIMITS) } : {}),
+      // The same for watch recordings: without the block the phone keeps them.
+      ...(REC_ON ? { recordings: { chunkBytes: CHUNK_BYTES } } : {}),
       ...(readSession(req) ? { coach: coachConfig.publicConfig() } : {}),
       // The community library: only to a session and only with LIBRARY=on.
       ...(LIBRARY.on && readSession(req) ? { shared: publicLibraryConfig(LIBRARY, currentConsent('library')) } : {}),
@@ -3678,7 +3754,8 @@ const routes = {
   /* ---------- photos & videos ---------- */
   // Absent, not refusing, when MEDIA_UPLOADS=0: a 404 is what a server from before the feature
   // answers, and the client already treats that as "this server does not store them".
-  ...(MEDIA_ON ? mediaRoutes : {})
+  ...(MEDIA_ON ? mediaRoutes : {}),
+  ...(REC_ON ? recordingRoutes : {})
 };
 
 /* ---------- Coach: boot recovery, notifications, scheduled reviews ---------- */
@@ -3768,6 +3845,8 @@ const server = http.createServer(async (req, res) => {
   // above stays a plain lookup, and so csrfOk and the catch-all see one name for every file.
   const mm = /^\/api\/media\/([0-9a-f]{64})$/.exec(url.pathname);
   if (mm) { key = req.method + ' /api/media/{hash}'; req.mediaHash = mm[1]; }
+  const rm = /^\/api\/recordings\/([A-Za-z0-9-]{1,64})(\/chunk|\/finish)?$/.exec(url.pathname);
+  if (rm) { key = `${req.method} /api/recordings/{name}${rm[2] || ''}`; req.recordingName = rm[1]; }
   // The library's templates, the same way: an item id, a shared file, a person to ban.
   const lm = /^\/api\/shared\/media\/([0-9a-f]{64})$/.exec(url.pathname);
   if (lm) { key = req.method + ' /api/shared/media/{hash}'; req.mediaHash = lm[1]; }
@@ -3812,7 +3891,7 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     // A refused upload or a missing file: the caller's to act on, never a logged 500.
-    if (e instanceof MediaError) {
+    if (e instanceof MediaError || e instanceof RecordingError) {
       if (!res.headersSent) json(res, e.status, { error: e.message, code: e.code, ...e.extra }, e.headers);
       return;
     }
