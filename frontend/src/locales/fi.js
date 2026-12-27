@@ -6079,4 +6079,13 @@ export default {
   "Hold each rep (s)": "Pito joka toistossa (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Joka toisto: asentoon, pidä {0} s, takaisin lepoon. Treenissä opas laskee puolestasi.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Kuntoutukseen ja hallittuun liikkeeseen: pysähdy asentoon joka toistossa. 0 on pois.",
+  "Record motion": "Tallenna liike",
+  "Watch recordings": "Kellon tallenteet",
+  "Motion your Apple Watch recorded during workouts, to train set detection.": "Liike, jonka Apple Watch tallensi treenien aikana, sarjojen tunnistuksen opettamiseen.",
+  "It stays on this phone until you share it.": "Se pysyy tässä puhelimessa, kunnes jaat sen.",
+  "None yet. Switch on “{0}” on the watch to collect some.": "Ei vielä yhtään. Kerää niitä laittamalla kellosta ”{0}” päälle.",
+  "Delete the watch recordings?": "Poistetaanko kellon tallenteet?",
+  "On your server": "Palvelimellasi",
+  "Upload now": "Lähetä nyt",
+  "Couldn’t upload. They stay on this phone and go up next time.": "Lähetys ei onnistunut. Ne pysyvät tässä puhelimessa ja lähetetään ensi kerralla.",
 }

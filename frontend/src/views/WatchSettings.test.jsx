@@ -6,12 +6,15 @@ import { createRoot } from 'react-dom/client'
 import { act } from 'react'
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom'
 
-const mocks = vi.hoisted(() => ({ health: { on: false }, link: { paired: true, installed: true } }))
+const mocks = vi.hoisted(() => ({ health: { on: false }, link: { paired: true, installed: true }, files: null }))
 vi.mock('../lib/health-sync.js', () => ({ loadHealth: async () => mocks.health, onHealthChange: () => () => {}, initHealthSync: () => {} }))
 vi.mock('../lib/watch-sync.ts', () => ({ watchStatus: async () => mocks.link }))
 
+vi.mock('../lib/watch-recordings.js', async original => ({ ...await original(), listRecordings: async () => mocks.files }))
+
 import WatchSettingsPage from './WatchSettings.jsx'
 import { useStore } from '../store/useStore.js'
+import { setRemoteAuth } from '../lib/api.js'
 import { readWatchPrefs, writeWatchStatus, watchLinkState, noteRoutinesSent } from '../lib/watch-settings.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -32,7 +35,7 @@ async function mount() {
 const pill = el => el.querySelector('[data-watch-pill]')?.dataset.watchPill
 const row = (el, title) => [...el.querySelectorAll('.lrow')].find(r => r.querySelector('.lrow-t')?.textContent === title)
 
-beforeEach(() => { localStorage.clear(); mocks.health = { on: false }; mocks.link = { paired: true, installed: true }; where = null })
+beforeEach(() => { localStorage.clear(); mocks.health = { on: false }; mocks.link = { paired: true, installed: true }; mocks.files = null; where = null })
 
 describe('Settings → Apple Watch', () => {
   it('shows Apple Health as the phone has it, and leads to its switch', async () => {
@@ -201,5 +204,41 @@ describe('Routines on the watch, in the pill', () => {
     const el = await mount()
     expect(pill(el)).toBe('connected')
     expect(el.querySelector('.wpill').textContent).not.toContain('routines')
+  })
+})
+
+describe('Settings → Apple Watch, the motion recordings', () => {
+  it('lists the motion recordings on this phone, and nothing without the watch app', async () => {
+    expect((await mount()).textContent).not.toContain('Watch recordings')
+    mocks.files = []
+    let el = await mount()
+    expect(el.textContent).toContain('None yet. Switch on “Record motion” on the watch to collect some.')
+    expect(row(el, 'Share')).toBeUndefined()
+    mocks.files = [{ name: 'opengym-20261227-180000.json', uri: 'a', bytes: 1048576 }, { name: 'opengym-20261227-180000.motion', uri: 'b', bytes: 1048576 }]
+    el = await mount()
+    expect(row(el, 'Share').querySelector('.lrow-v').textContent).toBe('1 · 2.0 MB')
+    expect(row(el, 'Delete')).toBeDefined()
+    // No server to send them to.
+    expect(row(el, 'Upload now')).toBeUndefined()
+    expect(el.textContent).toContain('It stays on this phone until you share it.')
+  })
+
+  it('says how many the paired server has, and offers to upload the rest', async () => {
+    mocks.files = [{ name: 'opengym-20261227-180000.json', uri: 'a', bytes: 1048576 }]
+    setRemoteAuth('https://gym.example', 't')
+    const { refreshConfig } = useStore.getState()
+    useStore.setState({ refreshConfig: async () => ({ recordings: { chunkBytes: 4 } }) })
+    const answer = JSON.stringify({ recordings: [{ bytes: 1048576 }, { bytes: 2097152 }] })
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(answer, { headers: { 'Content-Type': 'application/json' } })))
+    try {
+      const el = await mount()
+      await vi.waitFor(() => expect(row(el, 'On your server')?.querySelector('.lrow-v').textContent).toBe('2 · 3.0 MB'))
+      expect(row(el, 'Upload now')).toBeDefined()
+      expect(el.textContent).not.toContain('It stays on this phone until you share it.')
+    } finally {
+      vi.unstubAllGlobals()
+      useStore.setState({ refreshConfig })
+      setRemoteAuth('', null)
+    }
   })
 })

@@ -6172,4 +6172,13 @@ export default {
   "Hold each rep (s)": "Her tekrarda tutma (sn)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Her tekrar: pozisyona gel, {0} sn tut, dinlenmeye dön. Antrenmanda bir rehber senin için sayar.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Rehabilitasyon ve kontrollü çalışma için: her tekrarda pozisyonda kal. 0 kapalı demek.",
+  "Record motion": "Hareketi kaydet",
+  "Watch recordings": "Saat kayıtları",
+  "Motion your Apple Watch recorded during workouts, to train set detection.": "Apple Watch’unun antrenmanlar sırasında kaydettiği hareket, set algılamayı eğitmek için.",
+  "It stays on this phone until you share it.": "Paylaşana kadar bu telefonda kalır.",
+  "None yet. Switch on “{0}” on the watch to collect some.": "Henüz yok. Toplamak için saatte “{0}” seçeneğini aç.",
+  "Delete the watch recordings?": "Saat kayıtları silinsin mi?",
+  "On your server": "Sunucunda",
+  "Upload now": "Şimdi yükle",
+  "Couldn’t upload. They stay on this phone and go up next time.": "Yüklenemedi. Bu telefonda kalırlar ve bir dahaki sefere yüklenirler.",
 }

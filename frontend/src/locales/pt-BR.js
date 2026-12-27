@@ -4574,6 +4574,15 @@ export const PT_BR_OVERRIDES = {
   "Hold each rep (s)": "Manter cada repetição (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Cada repetição: vá para a posição, mantenha {0} s, volte ao repouso. No treino, um guia conta para você.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Para reabilitação e trabalho controlado: fique na posição em cada repetição. 0 desliga.",
+  "Record motion": "Gravar movimento",
+  "Watch recordings": "Gravações do relógio",
+  "Motion your Apple Watch recorded during workouts, to train set detection.": "O movimento que seu Apple Watch gravou durante os treinos, para treinar a detecção de séries.",
+  "It stays on this phone until you share it.": "Fica neste celular até você compartilhar.",
+  "None yet. Switch on “{0}” on the watch to collect some.": "Nenhuma ainda. Ative “{0}” no relógio para coletar algumas.",
+  "Delete the watch recordings?": "Apagar as gravações do relógio?",
+  "On your server": "No seu servidor",
+  "Upload now": "Enviar agora",
+  "Couldn’t upload. They stay on this phone and go up next time.": "Não foi possível enviar. Elas ficam neste celular e vão na próxima vez.",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

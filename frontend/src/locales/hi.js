@@ -6172,4 +6172,13 @@ export default {
   "Hold each rep (s)": "हर रेप में होल्ड (सेकंड)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "हर रेप: पोज़िशन में जाएँ, {0} सेकंड होल्ड करें, फिर आराम पर लौटें। वर्कआउट में गाइड आपके लिए गिनती करता है।",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "रीहैब और नियंत्रित एक्सरसाइज़ के लिए: हर रेप में पोज़िशन में रुकें। 0 का मतलब बंद।",
+  "Record motion": "गति रिकॉर्ड करें",
+  "Watch recordings": "घड़ी की रिकॉर्डिंग",
+  "Motion your Apple Watch recorded during workouts, to train set detection.": "वर्कआउट के दौरान आपकी Apple Watch ने जो गति रिकॉर्ड की, सेट पहचान सिखाने के लिए।",
+  "It stays on this phone until you share it.": "जब तक आप साझा नहीं करते, यह इसी फ़ोन पर रहती है।",
+  "None yet. Switch on “{0}” on the watch to collect some.": "अभी कुछ नहीं। कुछ जुटाने के लिए घड़ी पर “{0}” चालू करें।",
+  "Delete the watch recordings?": "घड़ी की रिकॉर्डिंग हटाएँ?",
+  "On your server": "आपके सर्वर पर",
+  "Upload now": "अभी अपलोड करें",
+  "Couldn’t upload. They stay on this phone and go up next time.": "अपलोड नहीं हो सका। ये इसी फ़ोन पर रहेंगी और अगली बार अपलोड होंगी।",
 }

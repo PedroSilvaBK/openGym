@@ -6182,4 +6182,13 @@ export default {
   "Hold each rep (s)": "Tenuta per ripetizione (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Ogni ripetizione: in posizione, tieni {0} s, torna a riposo. Durante l’allenamento una guida conta per te.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Per riabilitazione e lavoro controllato: fermati in posizione a ogni ripetizione. 0 è spento.",
+  "Record motion": "Registra movimento",
+  "Watch recordings": "Registrazioni dell’orologio",
+  "Motion your Apple Watch recorded during workouts, to train set detection.": "Il movimento registrato dal tuo Apple Watch durante gli allenamenti, per addestrare il riconoscimento delle serie.",
+  "It stays on this phone until you share it.": "Resta su questo telefono finché non lo condividi.",
+  "None yet. Switch on “{0}” on the watch to collect some.": "Ancora nessuna. Attiva “{0}” sull’orologio per raccoglierne.",
+  "Delete the watch recordings?": "Eliminare le registrazioni dell’orologio?",
+  "On your server": "Sul tuo server",
+  "Upload now": "Carica ora",
+  "Couldn’t upload. They stay on this phone and go up next time.": "Caricamento non riuscito. Restano su questo telefono e verranno caricate la prossima volta.",
 }

@@ -6172,4 +6172,13 @@ export default {
   "Hold each rep (s)": "每次保持（秒）",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "每一次：到位，保持 {0} 秒，回到放松。训练中会有引导帮你计数。",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "适合康复和控制训练：每一次都在该姿势停住。0 为关闭。",
+  "Record motion": "记录动作",
+  "Watch recordings": "手表记录",
+  "Motion your Apple Watch recorded during workouts, to train set detection.": "你的 Apple Watch 在训练时记录的动作数据，用于训练组次识别。",
+  "It stays on this phone until you share it.": "在你分享之前，它只保存在这台手机上。",
+  "None yet. Switch on “{0}” on the watch to collect some.": "还没有。在手表上打开“{0}”来收集数据。",
+  "Delete the watch recordings?": "删除手表记录？",
+  "On your server": "在你的服务器上",
+  "Upload now": "立即上传",
+  "Couldn’t upload. They stay on this phone and go up next time.": "上传失败。它们会留在这台手机上，下次再上传。",
 }

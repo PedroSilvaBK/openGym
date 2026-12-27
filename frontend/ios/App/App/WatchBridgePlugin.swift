@@ -434,6 +434,12 @@ final class WatchLink: NSObject, WCSessionDelegate {
         tell("watchEvent", [:])
     }
 
+    /// A motion recording's file (WatchRecordingsPlugin).
+    public func session(_ session: WCSession, didReceive file: WCSessionFile) {
+        guard file.metadata?["kind"] as? String == "recording", let name = file.metadata?["name"] as? String else { return }
+        RecordingFiles.take(file.fileURL, named: name)
+    }
+
     /// One event from the watch into the queue file, once (by its id). On disk before this returns:
     /// once a transfer's delegate call has returned, WatchConnectivity counts it as delivered, and
     /// an app woken in the background for it may be suspended right after. Returns its id, or nil

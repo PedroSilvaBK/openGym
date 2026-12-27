@@ -6079,4 +6079,13 @@ export default {
   "Hold each rep (s)": "החזקה בכל חזרה (ש׳)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "כל חזרה: לתנוחה, החזק {0} ש׳, חזרה למנוחה. באימון מדריך סופר בשבילך.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "לשיקום ולעבודה מבוקרת: עצור בתנוחה בכל חזרה. 0 זה כבוי.",
+  "Record motion": "הקלטת תנועה",
+  "Watch recordings": "הקלטות מהשעון",
+  "Motion your Apple Watch recorded during workouts, to train set detection.": "התנועה שה-Apple Watch שלך הקליט במהלך האימונים, לאימון זיהוי הסטים.",
+  "It stays on this phone until you share it.": "היא נשארת בטלפון הזה עד לשיתוף.",
+  "None yet. Switch on “{0}” on the watch to collect some.": "עדיין אין. יש להפעיל את “{0}” בשעון כדי לאסוף הקלטות.",
+  "Delete the watch recordings?": "למחוק את ההקלטות מהשעון?",
+  "On your server": "בשרת שלך",
+  "Upload now": "להעלות עכשיו",
+  "Couldn’t upload. They stay on this phone and go up next time.": "ההעלאה נכשלה. ההקלטות נשארות בטלפון הזה ויעלו בפעם הבאה.",
 }

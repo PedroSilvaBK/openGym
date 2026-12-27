@@ -6165,4 +6165,13 @@ export default {
   "Hold each rep (s)": "每下維持（秒）",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "每一下：到位，維持 {0} 秒，回到放鬆。訓練中會有引導幫你計數。",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "適合復健和控制訓練：每一下都在該姿勢停住。0 為關閉。",
+  "Record motion": "記錄動作",
+  "Watch recordings": "手錶記錄",
+  "Motion your Apple Watch recorded during workouts, to train set detection.": "你的 Apple Watch 在訓練時記錄的動作資料，用於訓練組數辨識。",
+  "It stays on this phone until you share it.": "在你分享之前，它只會留在這支手機上。",
+  "None yet. Switch on “{0}” on the watch to collect some.": "還沒有。在手錶上開啟「{0}」來收集資料。",
+  "Delete the watch recordings?": "刪除手錶記錄？",
+  "On your server": "在你的伺服器上",
+  "Upload now": "立即上傳",
+  "Couldn’t upload. They stay on this phone and go up next time.": "上傳失敗。它們會留在這支手機上，下次再上傳。",
 }

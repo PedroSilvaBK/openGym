@@ -34,6 +34,7 @@ import { buildSessionEntry } from './lib/session-start.js'
 import { EXIDX } from './lib/exercises.ts'
 import { readWatchPrefs, readWatchStatus } from './lib/watch-settings.js'
 import { startWatchRelay } from './lib/watch-relay.js'
+import { startRecordingUploads } from './lib/watch-recordings.js'
 import { startPhoneWorkout, setSessionDeadline } from './lib/phone-workout.js'
 import { stampWorkout } from './lib/sync-merge.ts'
 import { logWeighIn } from './lib/bodyweight.js'
@@ -564,6 +565,9 @@ export default function App() {
     })
     return () => { gone = true; stop?.(); stopRelay?.(); unbind() }
   }, [])
+  // The motion the Apple Watch recorded goes up to the paired server (lib/watch-recordings.js), once
+  // boot has read the pairing.
+  useEffect(() => { if (ready) startRecordingUploads(() => useStore.getState().loadConfig()) }, [ready])
   // Settings → Workout → Forgotten workouts (lib/forgotten-phone.js): "Still training?" after a
   // quiet spell, "Looks like you left the gym" from the gym reminder, and the finish nobody answered.
   useEffect(() => {

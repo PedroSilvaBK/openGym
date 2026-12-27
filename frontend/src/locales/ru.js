@@ -6176,4 +6176,13 @@ export default {
   "Hold each rep (s)": "Удержание в каждом повторе (с)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Каждый повтор: в позицию, удерживай {0} с, назад в покой. На тренировке подсказка считает за тебя.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Для реабилитации и контролируемой работы: замирай в позиции на каждом повторе. 0 = выкл.",
+  "Record motion": "Записывать движения",
+  "Watch recordings": "Записи с часов",
+  "Motion your Apple Watch recorded during workouts, to train set detection.": "Движения, записанные Apple Watch во время тренировок, для обучения распознаванию подходов.",
+  "It stays on this phone until you share it.": "Они остаются на этом телефоне, пока ими не поделиться.",
+  "None yet. Switch on “{0}” on the watch to collect some.": "Пока ничего. Чтобы собрать записи, нужно включить «{0}» на часах.",
+  "Delete the watch recordings?": "Удалить записи с часов?",
+  "On your server": "На сервере",
+  "Upload now": "Загрузить сейчас",
+  "Couldn’t upload. They stay on this phone and go up next time.": "Не удалось загрузить. Записи останутся на этом телефоне и загрузятся в следующий раз.",
 }

@@ -51,6 +51,7 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(GymReminderPlugin())
         bridge?.registerPluginInstance(GymMapPickerPlugin())
         bridge?.registerPluginInstance(WatchBridgePlugin())
+        bridge?.registerPluginInstance(WatchRecordingsPlugin())
         bridge?.registerPluginInstance(AppleHealthPlugin())
         bridge?.registerPluginInstance(PhoneWorkoutPlugin())
         bridge?.registerPluginInstance(WidgetBridgePlugin())

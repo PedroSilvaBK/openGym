@@ -6183,4 +6183,13 @@ export default {
   "Hold each rep (s)": "ค้างทุกครั้ง (วิ)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "ทุกครั้ง: เข้าท่า ค้าง {0} วิ แล้วกลับไปพัก ระหว่างเวิร์กเอาต์มีตัวช่วยนับให้",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "สำหรับกายภาพบำบัดและการฝึกแบบควบคุม: ค้างในท่าทุกครั้ง 0 คือปิด",
+  "Record motion": "บันทึกการเคลื่อนไหว",
+  "Watch recordings": "การบันทึกจากนาฬิกา",
+  "Motion your Apple Watch recorded during workouts, to train set detection.": "การเคลื่อนไหวที่ Apple Watch บันทึกระหว่างออกกำลังกาย เพื่อฝึกการตรวจจับเซ็ต",
+  "It stays on this phone until you share it.": "จะอยู่ในโทรศัพท์เครื่องนี้จนกว่าคุณจะแชร์",
+  "None yet. Switch on “{0}” on the watch to collect some.": "ยังไม่มี เปิด “{0}” บนนาฬิกาเพื่อเก็บข้อมูล",
+  "Delete the watch recordings?": "ลบการบันทึกจากนาฬิกาไหม",
+  "On your server": "บนเซิร์ฟเวอร์ของคุณ",
+  "Upload now": "อัปโหลดตอนนี้",
+  "Couldn’t upload. They stay on this phone and go up next time.": "อัปโหลดไม่สำเร็จ จะเก็บไว้ในโทรศัพท์เครื่องนี้และอัปโหลดในครั้งถัดไป",
 }

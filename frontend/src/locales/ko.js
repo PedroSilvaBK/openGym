@@ -6172,4 +6172,13 @@ export default {
   "Hold each rep (s)": "매 반복 유지 (초)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "매 반복: 자세를 잡고 {0}초 유지한 뒤 휴식 자세로. 운동 중에는 가이드가 대신 세어 줘요.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "재활과 통제된 운동용: 매 반복마다 그 자세에서 멈춰요. 0이면 꺼짐.",
+  "Record motion": "움직임 기록",
+  "Watch recordings": "워치 기록",
+  "Motion your Apple Watch recorded during workouts, to train set detection.": "운동 중 Apple Watch가 기록한 움직임으로, 세트 감지를 학습시키는 데 써요.",
+  "It stays on this phone until you share it.": "공유하기 전까지 이 휴대폰에만 남아 있어요.",
+  "None yet. Switch on “{0}” on the watch to collect some.": "아직 없어요. 워치에서 “{0}”을(를) 켜서 모아 보세요.",
+  "Delete the watch recordings?": "워치 기록을 삭제할까요?",
+  "On your server": "내 서버",
+  "Upload now": "지금 업로드",
+  "Couldn’t upload. They stay on this phone and go up next time.": "업로드하지 못했어요. 이 휴대폰에 남아 있다가 다음에 업로드돼요.",
 }

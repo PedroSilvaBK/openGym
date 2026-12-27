@@ -6227,4 +6227,13 @@ export default {
   "Hold each rep (s)": "الثبات في كل تكرار (ث)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "كل تكرار: اتخذ الوضعية، اثبت {0} ث، ثم عُد للراحة. أثناء التمرين يعدّ الدليل عنك.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "لإعادة التأهيل والتمارين المضبوطة: توقف في الوضعية في كل تكرار. 0 يعني إيقاف.",
+  "Record motion": "تسجيل الحركة",
+  "Watch recordings": "تسجيلات الساعة",
+  "Motion your Apple Watch recorded during workouts, to train set detection.": "الحركة التي سجّلتها Apple Watch أثناء التمارين، لتدريب اكتشاف المجموعات.",
+  "It stays on this phone until you share it.": "تبقى على هذا الهاتف حتى تشاركها.",
+  "None yet. Switch on “{0}” on the watch to collect some.": "لا شيء بعد. فعّل “{0}” على الساعة لجمع بعض التسجيلات.",
+  "Delete the watch recordings?": "حذف تسجيلات الساعة؟",
+  "On your server": "على خادمك",
+  "Upload now": "ارفع الآن",
+  "Couldn’t upload. They stay on this phone and go up next time.": "تعذّر الرفع. ستبقى على هذا الهاتف وتُرفع في المرة القادمة.",
 }

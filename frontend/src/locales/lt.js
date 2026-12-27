@@ -6168,4 +6168,13 @@ export default {
   "Hold each rep (s)": "Išlaikymas kiekviename pakartojime (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Kiekvienas pakartojimas: į padėtį, išlaikyk {0} s, atgal į ramybę. Treniruotėje vedlys skaičiuoja už tave.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Reabilitacijai ir kontroliuojamam darbui: kiekviename pakartojime sustok padėtyje. 0 išjungta.",
+  "Record motion": "Įrašyti judesius",
+  "Watch recordings": "Laikrodžio įrašai",
+  "Motion your Apple Watch recorded during workouts, to train set detection.": "Judesiai, kuriuos „Apple Watch“ įrašė per treniruotes, serijų atpažinimui mokyti.",
+  "It stays on this phone until you share it.": "Jie lieka šiame telefone, kol jais pasidalinsite.",
+  "None yet. Switch on “{0}” on the watch to collect some.": "Dar nėra. Laikrodyje įjunkite „{0}“, kad jų surinktumėte.",
+  "Delete the watch recordings?": "Ištrinti laikrodžio įrašus?",
+  "On your server": "Jūsų serveryje",
+  "Upload now": "Įkelti dabar",
+  "Couldn’t upload. They stay on this phone and go up next time.": "Nepavyko įkelti. Jie lieka šiame telefone ir bus įkelti kitą kartą.",
 }

@@ -6138,4 +6138,13 @@ export default {
   "Hold each rep (s)": "Výdrž v každém opakování (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Každé opakování: do pozice, výdrž {0} s, zpět do klidu. Při tréninku za tebe počítá průvodce.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Pro rehabilitaci a kontrolovaný pohyb: v každém opakování zůstaň v pozici. 0 je vypnuto.",
+  "Record motion": "Zaznamenávat pohyb",
+  "Watch recordings": "Záznamy z hodinek",
+  "Motion your Apple Watch recorded during workouts, to train set detection.": "Pohyb, který tvoje Apple Watch zaznamenaly během tréninků, pro učení rozpoznávání sérií.",
+  "It stays on this phone until you share it.": "Zůstává v tomto telefonu, dokud ho nenasdílíš.",
+  "None yet. Switch on “{0}” on the watch to collect some.": "Zatím žádné. Zapni na hodinkách „{0}“ a nějaké nasbírej.",
+  "Delete the watch recordings?": "Smazat záznamy z hodinek?",
+  "On your server": "Na tvém serveru",
+  "Upload now": "Nahrát teď",
+  "Couldn’t upload. They stay on this phone and go up next time.": "Nahrání se nepovedlo. Zůstanou v tomto telefonu a nahrají se příště.",
 }

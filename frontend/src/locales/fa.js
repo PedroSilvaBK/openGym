@@ -6138,4 +6138,13 @@ export default {
   "Hold each rep (s)": "نگه‌داشتن هر تکرار (ث)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "هر تکرار: به وضعیت برو، {0} ث نگه دار، به حالت استراحت برگرد. در تمرین، راهنما برایت می‌شمارد.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "برای توانبخشی و حرکت کنترل‌شده: در هر تکرار در وضعیت بمان. 0 یعنی خاموش.",
+  "Record motion": "ضبط حرکت",
+  "Watch recordings": "ضبط‌های ساعت",
+  "Motion your Apple Watch recorded during workouts, to train set detection.": "حرکتی که Apple Watch شما هنگام تمرین ضبط کرده، برای آموزش تشخیص ست.",
+  "It stays on this phone until you share it.": "تا وقتی آن را به اشتراک نگذارید روی همین تلفن می‌ماند.",
+  "None yet. Switch on “{0}” on the watch to collect some.": "هنوز چیزی نیست. برای جمع‌آوری، «{0}» را روی ساعت روشن کنید.",
+  "Delete the watch recordings?": "ضبط‌های ساعت حذف شوند؟",
+  "On your server": "روی سرور شما",
+  "Upload now": "اکنون بارگذاری کن",
+  "Couldn’t upload. They stay on this phone and go up next time.": "بارگذاری نشد. روی همین تلفن می‌مانند و دفعه بعد بارگذاری می‌شوند.",
 }

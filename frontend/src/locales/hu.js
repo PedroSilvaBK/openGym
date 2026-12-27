@@ -6175,4 +6175,13 @@ export default {
   "Hold each rep (s)": "Tartás ismétlésenként (mp)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Minden ismétlés: pozícióba, tartsd {0} mp-ig, vissza nyugalomba. Edzés közben egy útmutató számol helyetted.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Rehabilitációhoz és kontrollált munkához: minden ismétlésnél maradj a pozícióban. 0 = ki.",
+  "Record motion": "Mozgás rögzítése",
+  "Watch recordings": "Órafelvételek",
+  "Motion your Apple Watch recorded during workouts, to train set detection.": "Az Apple Watch által edzés közben rögzített mozgás a sorozatfelismerés tanításához.",
+  "It stays on this phone until you share it.": "Ezen a telefonon marad, amíg meg nem osztod.",
+  "None yet. Switch on “{0}” on the watch to collect some.": "Még nincs. Kapcsold be a „{0}” opciót az órán a gyűjtéshez.",
+  "Delete the watch recordings?": "Törlöd az órafelvételeket?",
+  "On your server": "A szervereden",
+  "Upload now": "Feltöltés most",
+  "Couldn’t upload. They stay on this phone and go up next time.": "Nem sikerült feltölteni. A telefonon maradnak, és legközelebb felkerülnek.",
 }

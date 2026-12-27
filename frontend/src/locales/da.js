@@ -6112,4 +6112,13 @@ export default {
   "Hold each rep (s)": "Hold i hver gentagelse (sek.)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Hver gentagelse: ind i positionen, hold {0} sek., tilbage til hvile. Under træningen tæller en guide for dig.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Til genoptræning og kontrolleret arbejde: bliv i positionen i hver gentagelse. 0 er slået fra.",
+  "Record motion": "Optag bevægelse",
+  "Watch recordings": "Urets optagelser",
+  "Motion your Apple Watch recorded during workouts, to train set detection.": "Bevægelse, som dit Apple Watch optog under træning, til at træne genkendelse af sæt.",
+  "It stays on this phone until you share it.": "Den bliver på denne telefon, indtil du deler den.",
+  "None yet. Switch on “{0}” on the watch to collect some.": "Ingen endnu. Slå “{0}” til på uret for at samle nogle.",
+  "Delete the watch recordings?": "Slet urets optagelser?",
+  "On your server": "På din server",
+  "Upload now": "Upload nu",
+  "Couldn’t upload. They stay on this phone and go up next time.": "Kunne ikke uploade. De bliver på denne telefon og uploades næste gang.",
 }

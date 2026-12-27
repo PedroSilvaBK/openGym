@@ -6104,4 +6104,13 @@ export default {
   "Hold each rep (s)": "各レップのキープ（秒）",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "各レップ：姿勢をとって{0}秒キープし、元に戻す。ワークアウト中はガイドが数えてくれます。",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "リハビリやコントロール重視の練習に：各レップでその姿勢で止まります。0でオフ。",
+  "Record motion": "動きを記録",
+  "Watch recordings": "ウォッチの記録",
+  "Motion your Apple Watch recorded during workouts, to train set detection.": "トレーニング中にApple Watchが記録した動きです。セット検出の学習に使います。",
+  "It stays on this phone until you share it.": "共有するまでこのスマートフォンにのみ保存されます。",
+  "None yet. Switch on “{0}” on the watch to collect some.": "まだありません。ウォッチで「{0}」をオンにすると記録がたまります。",
+  "Delete the watch recordings?": "ウォッチの記録を削除しますか？",
+  "On your server": "自分のサーバー",
+  "Upload now": "今すぐアップロード",
+  "Couldn’t upload. They stay on this phone and go up next time.": "アップロードできませんでした。このスマートフォンに残り、次回アップロードされます。",
 }

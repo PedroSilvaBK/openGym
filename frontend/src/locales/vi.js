@@ -6138,4 +6138,13 @@ export default {
   "Hold each rep (s)": "Giữ mỗi lần lặp (giây)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Mỗi lần lặp: vào tư thế, giữ {0} giây, trở về nghỉ. Khi tập, hướng dẫn sẽ đếm giúp bạn.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Cho phục hồi chức năng và tập có kiểm soát: dừng ở tư thế mỗi lần lặp. 0 là tắt.",
+  "Record motion": "Ghi chuyển động",
+  "Watch recordings": "Bản ghi từ đồng hồ",
+  "Motion your Apple Watch recorded during workouts, to train set detection.": "Chuyển động mà Apple Watch của bạn ghi lại khi tập, để huấn luyện nhận diện hiệp.",
+  "It stays on this phone until you share it.": "Dữ liệu ở lại trên điện thoại này cho đến khi bạn chia sẻ.",
+  "None yet. Switch on “{0}” on the watch to collect some.": "Chưa có. Bật “{0}” trên đồng hồ để thu thập.",
+  "Delete the watch recordings?": "Xóa các bản ghi từ đồng hồ?",
+  "On your server": "Trên máy chủ của bạn",
+  "Upload now": "Tải lên ngay",
+  "Couldn’t upload. They stay on this phone and go up next time.": "Không tải lên được. Chúng ở lại trên điện thoại này và sẽ được tải lên lần sau.",
 };
