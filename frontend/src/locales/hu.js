@@ -2254,4 +2254,13 @@ export default {
   '{0} recordings · {1} MB': '{0} felvétel · {1} MB',
   'Upload now': 'Feltöltés most',
   'Couldn’t upload. They stay on this phone and go up next time.': 'Nem sikerült feltölteni. A telefonon maradnak, és legközelebb felkerülnek.',
+  'Apple Health': 'Apple Health',
+  'Import workouts from Apple Health': 'Edzések importálása az Apple Healthből',
+  'Runs, rides, swims and more from Apple’s Workout app and other apps, added to your history. Workouts recorded by openGym are not imported twice.': 'Futás, kerékpározás, úszás és más az Apple Edzés appjából és más appokból, a naplódba. Az openGymmel rögzített edzések nem kerülnek be kétszer.',
+  'Import from when?': 'Mikortól importáljunk?',
+  'From today on': 'Mától',
+  'The last 30 days': 'Az elmúlt 30 nap',
+  'The last year': 'Az elmúlt év',
+  'Import now': 'Importálás most',
+  'Imported: {0}': 'Importálva: {0}',
 }

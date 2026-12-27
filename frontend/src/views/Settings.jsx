@@ -786,6 +786,7 @@ export default function Settings({ page = null, find = null, via = null }) {
         {MOBILE && android && S.autoBackup && <BackupFolderRow />}
       </Section>
       {MOBILE && android && <HealthConnectCard S={S} toast={toast} />}
+      {MOBILE && !android && <AppleHealthCard toast={toast} />}
       {MOBILE && !android && <WatchRecordingsCard toast={toast} />}
       <Section title={t('Bring data in')}>
         <Row icon="download" iconTint="var(--teal)" title={t('Import backup')} accessory="chevron" onClick={() => fileRef.current.click()} />
@@ -1435,6 +1436,57 @@ function RegisterInline({ close, setUser, pushState, pullState, toast }) {
 // its own file (lib/health-sync.js) and not in S, so it never switches on anywhere else. The card
 // stays out of the way on a phone without Health Connect, and only points to installing it on
 // Android 13 and lower, where it is an app of its own.
+// iOS app: workouts other apps saved to Apple Health — Apple's Workout app above all — come into
+// the history (store/health-import-sync.js). Off until switched on; this phone's own setting.
+function AppleHealthCard({ toast }) {
+  const [st, setSt] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const mod = () => import('../store/health-import-sync.js')
+  useEffect(() => { mod().then(m => m.healthImportState()).then(setSt).catch(() => {}) }, [])
+  if (!st) return null
+  const DAY = 86400000
+  const startOfToday = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime() }
+  const turnOn = since => async () => {
+    setBusy(true)
+    try {
+      const m = await mod()
+      const n = await m.enableHealthImport(since)
+      setSt(await m.healthImportState())
+      toast(t('Imported: {0}', n))
+    } catch { /* stays off */ }
+    setBusy(false)
+  }
+  const askFrom = () => menuSheet({
+    title: t('Import from when?'),
+    items: [
+      { icon: 'calendar', label: t('From today on'), onClick: turnOn(startOfToday()) },
+      { icon: 'calendar', label: t('The last 30 days'), onClick: turnOn(Date.now() - 30 * DAY) },
+      { icon: 'calendar', label: t('The last year'), onClick: turnOn(Date.now() - 365 * DAY) },
+      { icon: 'calendar', label: t('Everything'), onClick: turnOn(0) },
+    ],
+  })
+  const turnOff = async () => {
+    const m = await mod()
+    await m.disableHealthImport()
+    setSt(await m.healthImportState())
+  }
+  const importNow = async () => {
+    setBusy(true)
+    const m = await mod()
+    toast(t('Imported: {0}', await m.runHealthImport()))
+    setBusy(false)
+  }
+  return (
+    <Section title={t('Apple Health')}
+      footer={t('Runs, rides, swims and more from Apple’s Workout app and other apps, added to your history. Workouts recorded by openGym are not imported twice.')}>
+      <Row icon="heart" iconTint="var(--red)" title={t('Import workouts from Apple Health')}>
+        <Switch checked={!!st.on} disabled={busy} onChange={v => (v ? askFrom() : turnOff())} />
+      </Row>
+      {st.on && <Row icon="download" iconTint="var(--blue)" title={t('Import now')} accessory="chevron" onClick={busy ? undefined : importNow} />}
+    </Section>
+  )
+}
+
 // iOS app with an Apple Watch: the motion the watch recorded with Record motion on. Training data
 // for set detection — see ml/README.md. A paired server that takes them (RECORDINGS=1) gets them
 // after every workout (store/watch-sync.js syncRecordings); otherwise they stay on this phone

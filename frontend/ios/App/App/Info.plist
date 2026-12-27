@@ -30,7 +30,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Used to scan your gym membership QR code, and to take a photo or video of an exercise you add yourself.</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>openGym reads nothing from Health unless you turn a feature on that needs it.</string>
+	<string>openGym reads the workouts you record with other apps, like Apple’s Workout app, to add them to your history.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>openGym saves the workouts you track on your Apple Watch to Health.</string>
 	<key>NSMicrophoneUsageDescription</key>

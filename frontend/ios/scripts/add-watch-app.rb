@@ -26,6 +26,7 @@ app_group = group_for(project, 'App')
 add_source(app_group, app, 'WatchLink.swift')
 add_source(app_group, app, 'WatchPlugin.swift')
 add_source(app_group, app, 'RecordingUploader.swift')
+add_source(app_group, app, 'AppleHealthPlugin.swift')
 app_group.new_reference('App.entitlements') unless app_group.files.any? { |f| f.path == 'App.entitlements' }
 app.add_system_framework('HealthKit')
 app.add_system_framework('WatchConnectivity')
@@ -82,6 +83,10 @@ WATCH_SOURCES = %w[OpenGymWatchApp.swift Snapshot.swift WatchModel.swift Workout
 watch_group = group_for(project, 'Watch')
 WATCH_SOURCES.each { |f| add_source(watch_group, watch, f) }
 watch.add_system_framework('CoreMotion')
+# The app icon (the iPhone app's, ios/App/Watch/Assets.xcassets).
+assets = watch_group.files.find { |f| f.path == 'Assets.xcassets' } || watch_group.new_reference('Assets.xcassets')
+watch.resources_build_phase.add_file_reference(assets, true)
+watch.build_configurations.each { |c| c.build_settings['ASSETCATALOG_COMPILER_APPICON_NAME'] = 'AppIcon' }
 
 project.save
 puts "Watch app: #{watch.uuid}"

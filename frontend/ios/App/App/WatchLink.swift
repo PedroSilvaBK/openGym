@@ -14,6 +14,7 @@ import WatchConnectivity
 final class WatchLink: NSObject, WCSessionDelegate {
     static let shared = WatchLink()
     private static let pendingKey = "opengym.watch.pending"
+    private static let snapshotKey = "opengym.watch.snapshot"
 
     // Set by WatchPlugin while the page is loaded: a nudge to come and read the queue. Every event
     // waits in UserDefaults until the page says it was applied (ack): a page that is frozen, or an
@@ -41,6 +42,13 @@ final class WatchLink: NSObject, WCSessionDelegate {
     }
 
     func send(snapshot: [String: Any]) {
+        // Kept, so a watch app that starts without it (reinstalled, reset) gets it on its hello
+        // even while the page is frozen.
+        UserDefaults.standard.set(snapshot, forKey: Self.snapshotKey)
+        deliver(snapshot: snapshot)
+    }
+
+    private func deliver(snapshot: [String: Any]) {
         guard WCSession.isSupported() else { return }
         let s = WCSession.default
         guard s.activationState == .activated, s.isPaired, s.isWatchAppInstalled else { return }
@@ -62,6 +70,15 @@ final class WatchLink: NSObject, WCSessionDelegate {
     private func receive(_ payload: [String: Any]) {
         guard let event = payload["event"] as? [String: Any], let type = event["type"] as? String else { return }
         DispatchQueue.main.async {
+            // The watch app has just started and asks for the session: answered here, at once.
+            if type == "hello" {
+                if var snap = UserDefaults.standard.dictionary(forKey: Self.snapshotKey) {
+                    // A context equal to the last one is not sent again; this one always differs.
+                    snap["sentAt"] = Date().timeIntervalSince1970 * 1000
+                    self.deliver(snapshot: snap)
+                }
+                return
+            }
             // The lock screen follows the wrist at once; the page catches up whenever it runs.
             switch type {
             case "setDone":

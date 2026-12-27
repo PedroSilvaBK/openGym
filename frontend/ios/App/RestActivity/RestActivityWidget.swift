@@ -137,7 +137,7 @@ private struct Clock: View {
             if state.paused {
                 Text(clock(state.leftSec))
             } else {
-                Text(timerInterval: Date()...state.endsAt, countsDown: true)
+                Text(timerInterval: countdownRange(to: state.endsAt), countsDown: true)
             }
         case .workout:
             if let start = state.workoutStart {
@@ -191,6 +191,13 @@ private struct Controls: View {
         .font(.subheadline.weight(.semibold))
         .tint(.white)
     }
+}
+
+// A countdown to `end` that is never a backwards range: drawn a moment after `end`, Date()...end
+// would trap.
+private func countdownRange(to end: Date) -> ClosedRange<Date> {
+    let now = Date()
+    return min(now, end)...end
 }
 
 private func clock(_ sec: Int) -> String {

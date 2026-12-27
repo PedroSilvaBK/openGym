@@ -64,6 +64,11 @@ describe('setLabel', () => {
     expect(setLabel(LIFT, { sec: 90, w: 20 }, { mode: 'time' })).toBe('1:30 · 20')
   })
 
+  it('reads a time with no speed field (an Apple Health yoga session) as the time alone', () => {
+    expect(setLabel(CARDIO, { min: 45, done: true })).toBe('45 min')
+    expect(setLabel(CARDIO, { min: 45, speed: 0 })).toBe('45 min @ 0 km/h')
+  })
+
   it('reads a legacy set with no config exactly as before', () => {
     expect(setLabel(LIFT, { w: 0, r: 0 })).toBe('0×0')
     expect(setLabel(CARDIO, {})).toBe('0 min @ 0 km/h')

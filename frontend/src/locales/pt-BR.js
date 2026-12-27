@@ -1412,6 +1412,15 @@ export const PT_BR_OVERRIDES = {
   '{0} recordings · {1} MB': '{0} gravações · {1} MB',
   'Upload now': 'Enviar agora',
   'Couldn’t upload. They stay on this phone and go up next time.': 'Não foi possível enviar. Elas ficam neste celular e vão na próxima vez.',
+  'Apple Health': 'Apple Health',
+  'Import workouts from Apple Health': 'Importar treinos do Apple Health',
+  'Runs, rides, swims and more from Apple’s Workout app and other apps, added to your history. Workouts recorded by openGym are not imported twice.': 'Corridas, pedais, natação e mais, do app Exercício da Apple e de outros apps, adicionados ao seu histórico. Treinos gravados pelo openGym não são importados duas vezes.',
+  'Import from when?': 'Importar desde quando?',
+  'From today on': 'A partir de hoje',
+  'The last 30 days': 'Os últimos 30 dias',
+  'The last year': 'O último ano',
+  'Import now': 'Importar agora',
+  'Imported: {0}': 'Importados: {0}',
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

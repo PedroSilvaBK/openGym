@@ -133,6 +133,46 @@ final class SensorRecorder {
         event["t"] = date.timeIntervalSince(wallStart)
         event["at"] = (date.timeIntervalSince1970 * 1000).rounded()
         events.append(event)
+        // Kept on disk as it grows: an app ended mid-workout still leaves its labels behind.
+        writeManifest(complete: false)
+    }
+
+    // Recordings an earlier run of the app left behind (it ended mid-workout), ready to send. Not
+    // the one being recorded now.
+    static func leftovers() -> [URL] {
+        let dir = directory
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []
+        return names.filter { $0.hasSuffix(".json") }.flatMap { json -> [URL] in
+            let base = String(json.dropLast(5))
+            let motion = dir.appendingPathComponent(base + ".motion")
+            guard FileManager.default.fileExists(atPath: motion.path) else { return [] }
+            return [motion, dir.appendingPathComponent(json)]
+        }
+    }
+
+    private func writeManifest(complete: Bool) {
+        let motionURL = Self.directory.appendingPathComponent("\(name).motion")
+        let size = (try? FileManager.default.attributesOfItem(atPath: motionURL.path)[.size] as? Int) ?? 0
+        let device = WKInterfaceDevice.current()
+        let manifest: [String: Any] = [
+            "format": "opengym-watch-motion",
+            "version": 1,
+            "complete": complete,
+            "rate": Self.rate,
+            "columns": Self.columns,
+            "dtype": "<f4",
+            "rows": size / (Self.columns.count * 4),
+            "start": (wallStart.timeIntervalSince1970 * 1000).rounded(),
+            "end": (Date().timeIntervalSince1970 * 1000).rounded(),
+            "device": ["model": device.model, "system": "\(device.systemName) \(device.systemVersion)", "wrist": device.wristLocation == .left ? "left" : "right", "crown": device.crownOrientation == .left ? "left" : "right"],
+            "session": session,
+            "events": events,
+            "heartRate": heartRate,
+        ]
+        let url = Self.directory.appendingPathComponent("\(name).json")
+        if let data = try? JSONSerialization.data(withJSONObject: manifest, options: [.prettyPrinted, .sortedKeys]) {
+            try? data.write(to: url, options: .atomic)
+        }
     }
 
     func heartRate(_ bpm: Double) {
@@ -151,36 +191,14 @@ final class SensorRecorder {
         fakeTimer?.cancel()
         fakeTimer = nil
         #endif
-        var rows = 0
         queue.addOperation { [weak self] in
             guard let self else { return }
             self.flush()
             try? self.handle?.close()
             self.handle = nil
-            rows = self.rows
         }
         queue.waitUntilAllOperationsAreFinished()
-
-        let device = WKInterfaceDevice.current()
-        let manifest: [String: Any] = [
-            "format": "opengym-watch-motion",
-            "version": 1,
-            "rate": Self.rate,
-            "columns": Self.columns,
-            "dtype": "<f4",
-            "rows": rows,
-            "start": (wallStart.timeIntervalSince1970 * 1000).rounded(),
-            "end": (Date().timeIntervalSince1970 * 1000).rounded(),
-            "device": ["model": device.model, "system": "\(device.systemName) \(device.systemVersion)", "wrist": device.wristLocation == .left ? "left" : "right", "crown": device.crownOrientation == .left ? "left" : "right"],
-            "session": session,
-            "events": events,
-            "heartRate": heartRate,
-        ]
-        let motionURL = Self.directory.appendingPathComponent("\(name).motion")
-        let manifestURL = Self.directory.appendingPathComponent("\(name).json")
-        if let data = try? JSONSerialization.data(withJSONObject: manifest, options: [.prettyPrinted, .sortedKeys]) {
-            try? data.write(to: manifestURL)
-        }
-        return [motionURL, manifestURL]
+        writeManifest(complete: true)
+        return [Self.directory.appendingPathComponent("\(name).motion"), Self.directory.appendingPathComponent("\(name).json")]
     }
 }

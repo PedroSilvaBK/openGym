@@ -6,15 +6,33 @@
 // would tick (workout-keys.js nextOpenSet) — with its target, and the rest that set will earn, so
 // the watch can start counting it down the moment Done is pressed, before the phone (asleep in a
 // pocket, its page frozen) has said a word. The phone's own rest, once it runs, replaces that guess.
+// `upcoming` goes further: the next sets in the order the phone will tick them (a superset
+// alternating between its members), so the watch can walk through several Dones on its own and
+// still name the right set each time.
 import { nextOpenSet } from './workout-keys.js'
 import { effectiveRoutineIds, modeOf, setsDoneActive, setUnitsTotal, supersetUnits, unitOf } from './history.js'
 import { restSecFor, warmupRestSecFor, supersetFlowStep, nextUnfinishedUnit } from './supersetFlow.js'
 import { pyramidRestFor } from './pyramid.js'
-import { isWarmupRow } from './workout-model.js'
+import { isWarmupRow, toggleSide } from './workout-model.js'
+import { CARDIO_TYPES } from './health-connect.js'
 import { deriveSessionName } from './session-merge.js'
 import { liveSession } from './rest-alert.js'
 
-export const WATCH_SNAPSHOT_VERSION = 1
+export const WATCH_SNAPSHOT_VERSION = 2
+export const UPCOMING_MAX = 12
+
+// The kind of workout the watch runs for these exercises (its HealthKit activity type). Anything
+// with strength work in it is strength training; all cardio takes the machine's type when the
+// catalogue says which one (health-connect.js CARDIO_TYPES, the same call Health Connect makes),
+// and general cardio otherwise. Planned exercises decide, not done ones: the watch starts first.
+const WATCH_TYPES = { walking: 'walking', running: 'running', biking_stationary: 'cycling', elliptical: 'elliptical', stair_climbing_machine: 'stairs' }
+export function watchActivity(exercises) {
+  const list = (exercises || []).filter(e => e && e.id)
+  if (!list.length) return 'strength'
+  if (list.some(e => modeOf(e) !== 'cardio')) return 'strength'
+  const types = new Set(list.map(e => WATCH_TYPES[CARDIO_TYPES[e.id]] || 'cardio'))
+  return types.size === 1 ? [...types][0] : 'cardio'
+}
 
 // The rest the set at (idx, i) will earn once ticked: what Workout.jsx toggle starts after it,
 // for the common shapes. 0 when no rest follows (mid-round in a superset, the last set of the
@@ -55,6 +73,29 @@ function setTarget(entry, i, side) {
   }
 }
 
+// The sets still to do, in the order the phone ticks them: each as nextOpenSet would pick it after
+// the ones before it were ticked, the current exercise moving the way Workout.jsx toggle moves it
+// (round by round through a superset, then on to the next exercise with work left).
+export function upcomingSets(entries, cur, defaultRestSec, max = UPCOMING_MAX) {
+  if (!Array.isArray(entries) || !entries.length) return []
+  let state = entries.map(e => ({ ...e, sets: Array.isArray(e.sets) ? e.sets.map(s => ({ ...s })) : [] }))
+  let at = cur
+  const out = []
+  while (out.length < max) {
+    const next = nextOpenSet(state, at)
+    if (!next) break
+    out.push({ ...next, restAfter: restAfterSet(state, next.idx, next.i, defaultRestSec) })
+    state = state.map((e, k) => (k !== next.idx ? e : {
+      ...e,
+      sets: e.sets.map((s, j) => (j !== next.i ? s : next.side ? toggleSide(s, next.side) : { ...s, done: true })),
+    }))
+    const unit = unitOf(supersetUnits(state), next.idx)
+    const step = unit.length > 1 ? supersetFlowStep(state, unit, next.idx) : null
+    at = step && !step.unitDone && step.nextIdx != null ? step.nextIdx : next.idx
+  }
+  return out
+}
+
 export function watchSnapshot(S, timer, { nameOf = e => e?.id || '', today } = {}) {
   const routines = Array.isArray(S?.routines) ? S.routines : []
   const todayIds = today ? effectiveRoutineIds(S, today) : []
@@ -62,8 +103,12 @@ export function watchSnapshot(S, timer, { nameOf = e => e?.id || '', today } = {
   const snap = {
     v: WATCH_SNAPSHOT_VERSION,
     unit: S?.unit === 'lb' ? 'lb' : 'kg',
-    today: todayIds.length ? { ids: todayIds, name: deriveSessionName(todayNames) } : null,
-    routines: routines.filter(r => r && r.id).map(r => ({ id: r.id, name: r.name || '' })),
+    today: todayIds.length ? {
+      ids: todayIds,
+      name: deriveSessionName(todayNames),
+      activity: watchActivity(todayIds.flatMap(id => routines.find(r => r.id === id)?.ex || [])),
+    } : null,
+    routines: routines.filter(r => r && r.id).map(r => ({ id: r.id, name: r.name || '', activity: watchActivity(r.ex) })),
     active: null,
     rest: null,
   }
@@ -72,23 +117,25 @@ export function watchSnapshot(S, timer, { nameOf = e => e?.id || '', today } = {
   if (live) {
     const A = S.active
     const entries = Array.isArray(A.entries) ? A.entries : []
-    const next = nextOpenSet(entries, A.cur)
+    const upcoming = upcomingSets(entries, A.cur, S.restSec).map(n => ({
+      idx: n.idx,
+      i: n.i,
+      exId: entries[n.idx].id || '',
+      exercise: nameOf(entries[n.idx]),
+      set: n.i + 1,
+      sets: entries[n.idx].sets.length,
+      ...setTarget(entries[n.idx], n.i, n.side),
+      restAfter: n.restAfter,
+    }))
     snap.active = {
       id: A.id || '',
       name: live.workoutTitle,
       start: live.workoutStart,
+      activity: watchActivity(entries),
       done: setsDoneActive(A),
       total: setUnitsTotal(entries),
-      next: next ? {
-        idx: next.idx,
-        i: next.i,
-        exId: entries[next.idx].id || '',
-        exercise: nameOf(entries[next.idx]),
-        set: next.i + 1,
-        sets: entries[next.idx].sets.length,
-        ...setTarget(entries[next.idx], next.i, next.side),
-        restAfter: restAfterSet(entries, next.idx, next.i, S.restSec),
-      } : null,
+      next: upcoming[0] || null,
+      upcoming,
     }
   }
 

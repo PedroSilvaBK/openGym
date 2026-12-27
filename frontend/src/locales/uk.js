@@ -2248,4 +2248,13 @@ export default {
   '{0} recordings · {1} MB': 'Записів: {0} · {1} МБ',
   'Upload now': 'Завантажити зараз',
   'Couldn’t upload. They stay on this phone and go up next time.': 'Не вдалося завантажити. Записи залишаться на цьому телефоні й завантажаться наступного разу.',
+  'Apple Health': 'Apple Health',
+  'Import workouts from Apple Health': 'Імпортувати тренування з Apple Health',
+  'Runs, rides, swims and more from Apple’s Workout app and other apps, added to your history. Workouts recorded by openGym are not imported twice.': 'Біг, велопрогулянки, плавання та інше з програми «Тренування» Apple та інших програм додаються до вашої історії. Тренування, записані openGym, не імпортуються двічі.',
+  'Import from when?': 'З якого моменту імпортувати?',
+  'From today on': 'Від сьогодні',
+  'The last 30 days': 'Останні 30 днів',
+  'The last year': 'Останній рік',
+  'Import now': 'Імпортувати зараз',
+  'Imported: {0}': 'Імпортовано: {0}',
 }

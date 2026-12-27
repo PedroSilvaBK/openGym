@@ -2251,4 +2251,13 @@ export default {
   '{0} recordings · {1} MB': '{0} kayıt · {1} MB',
   'Upload now': 'Şimdi yükle',
   'Couldn’t upload. They stay on this phone and go up next time.': 'Yüklenemedi. Bu telefonda kalırlar ve bir dahaki sefere yüklenirler.',
+  'Apple Health': 'Apple Health',
+  'Import workouts from Apple Health': 'Antrenmanları Apple Health’ten içe aktar',
+  'Runs, rides, swims and more from Apple’s Workout app and other apps, added to your history. Workouts recorded by openGym are not imported twice.': 'Apple’ın Antrenman uygulamasından ve diğer uygulamalardan koşu, bisiklet, yüzme ve dahası geçmişine eklenir. openGym’in kaydettiği antrenmanlar iki kez aktarılmaz.',
+  'Import from when?': 'Ne zamandan itibaren?',
+  'From today on': 'Bugünden itibaren',
+  'The last 30 days': 'Son 30 gün',
+  'The last year': 'Son bir yıl',
+  'Import now': 'Şimdi içe aktar',
+  'Imported: {0}': 'İçe aktarıldı: {0}',
 }

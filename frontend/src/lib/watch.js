@@ -62,13 +62,14 @@ export async function watchStatus() {
   } catch { return null }
 }
 
-// A session started on the phone opens the watch app with its workout running.
-export async function startWatchApp() {
+// A session started on the phone opens the watch app with its workout running, of the session's
+// kind (watch-snapshot.js watchActivity).
+export async function startWatchApp(activity = 'strength') {
   const status = await watchStatus()
   if (!status?.paired || !status?.installed) return false
   try {
     const p = await watchPlugin()
-    return !!(await p.Watch.startWatchApp())?.started
+    return !!(await p.Watch.startWatchApp({ activity }))?.started
   } catch { return false }
 }
 
@@ -123,6 +124,9 @@ export function onWatchNudge(cb) {
 export const WATCH_SEEN_KEY = 'gym_watch_seen'
 const readSeen = () => { try { return JSON.parse(localStorage.getItem(WATCH_SEEN_KEY) || '[]') } catch { return [] } }
 export const seenWatchEvent = id => !!id && readSeen().includes(id)
+// The latest applied, for the snapshot (`applied`): the watch stops counting those as waiting.
+export const recentWatchEvents = (n = 30) => readSeen().slice(-n)
+
 export function markWatchEventSeen(id) {
   if (!id) return
   const seen = readSeen().filter(x => x !== id)

@@ -9,24 +9,39 @@ struct Snapshot: Codable, Equatable {
     var routines: [Routine]
     var active: Active?
     var rest: Rest?
+    // The ids of the latest Done events the phone has applied (lib/watch.js): the watch stops
+    // counting exactly those as waiting. Absent from a phone app older than this.
+    var applied: [String]?
 
     struct Today: Codable, Equatable {
         var ids: [String]
         var name: String
+        var activity: String?
     }
 
     struct Routine: Codable, Equatable, Identifiable {
         var id: String
         var name: String
+        var activity: String?
     }
 
     struct Active: Codable, Equatable {
         var id: String
         var name: String
         var start: Double
+        var activity: String?
         var done: Int
         var total: Int
         var next: Next?
+        // The sets still to do, in the order the phone ticks them (a superset alternating). The
+        // watch walks through it itself while the phone has not answered.
+        var upcoming: [Next]?
+
+        // The set to do now, `ahead` Dones past the snapshot. nil once they run out.
+        func next(after ahead: Int) -> Next? {
+            if let upcoming, !upcoming.isEmpty { return ahead < upcoming.count ? upcoming[ahead] : nil }
+            return ahead == 0 ? next : nil
+        }
 
         var startDate: Date { Date(timeIntervalSince1970: start / 1000) }
     }

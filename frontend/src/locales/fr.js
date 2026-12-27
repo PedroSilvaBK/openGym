@@ -2251,4 +2251,13 @@ export default {
   '{0} recordings · {1} MB': '{0} enregistrements · {1} Mo',
   'Upload now': 'Envoyer maintenant',
   'Couldn’t upload. They stay on this phone and go up next time.': 'Échec de l’envoi. Ils restent sur ce téléphone et partiront la prochaine fois.',
+  'Apple Health': 'Apple Health',
+  'Import workouts from Apple Health': 'Importer les entraînements d’Apple Health',
+  'Runs, rides, swims and more from Apple’s Workout app and other apps, added to your history. Workouts recorded by openGym are not imported twice.': 'Courses, sorties vélo, natation et plus, depuis l’app Exercice d’Apple et d’autres apps, ajoutés à ton historique. Les entraînements enregistrés par openGym ne sont pas importés deux fois.',
+  'Import from when?': 'Importer depuis quand ?',
+  'From today on': 'À partir d’aujourd’hui',
+  'The last 30 days': 'Les 30 derniers jours',
+  'The last year': 'La dernière année',
+  'Import now': 'Importer maintenant',
+  'Imported: {0}': 'Importés : {0}',
 }

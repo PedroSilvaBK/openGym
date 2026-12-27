@@ -18,8 +18,9 @@ final class WatchModel: NSObject, ObservableObject {
     @Published private(set) var snap: Snapshot?
     // A rest started on the wrist that the phone has not confirmed yet.
     @Published private(set) var localRest: Snapshot.Rest?
-    // Sets ticked here since the last snapshot: the phone has them queued.
-    @Published private(set) var unconfirmed = 0
+    // Done events sent from here that the phone has not applied yet, oldest first.
+    @Published private(set) var pendingDones: [String] = []
+    var unconfirmed: Int { pendingDones.count }
 
     let workout = WorkoutManager()
     let recorder = SensorRecorder()
@@ -50,6 +51,9 @@ final class WatchModel: NSObject, ObservableObject {
 
     var active: Snapshot.Active? { snap?.active.flatMap { $0.id == finishedId ? nil : $0 } }
 
+    // The set to do now: the snapshot's queue, past the Dones the phone has not answered yet.
+    var currentNext: Snapshot.Next? { active?.next(after: unconfirmed) }
+
     // The rest to show: the phone's if it has one, else the one started here.
     var rest: Snapshot.Rest? {
         let r = snap?.rest ?? localRest
@@ -76,6 +80,9 @@ final class WatchModel: NSObject, ObservableObject {
             self.objectWillChange.send()
         }.store(in: &cancellables)
         workout.$heartRate.sink { [weak self] bpm in self?.recorder.heartRate(bpm) }.store(in: &cancellables)
+        workout.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &cancellables)
+        // A recording an earlier run of the app did not get to send (it ended mid-workout).
+        sendRecording(SensorRecorder.leftovers())
 
         guard WCSession.isSupported() else { return }
         WCSession.default.delegate = self
@@ -98,9 +105,9 @@ final class WatchModel: NSObject, ObservableObject {
             let parts = step.split(separator: " ", maxSplits: 1).map(String.init)
             switch parts.first {
             case "wait": try? await Task.sleep(for: .seconds(Double(parts.last ?? "1") ?? 1))
-            case "today": if let ids = snap?.today?.ids { start(ids: ids) }
-            case "start": start(ids: parts.count > 1 ? [parts[1]] : [])
-            case "routine": if let r = snap?.routines.first { start(ids: [r.id]) }
+            case "today": if let t = snap?.today { start(ids: t.ids, activity: t.activity) }
+            case "start": start(ids: parts.count > 1 ? [parts[1]] : [], activity: nil)
+            case "routine": if let r = snap?.routines.first { start(ids: [r.id], activity: r.activity) }
             case "done": done()
             case "begin": startSet()
             case "skip": skipRest()
@@ -108,7 +115,7 @@ final class WatchModel: NSObject, ObservableObject {
             case "record": recordingOn = parts.last != "off"
             default: break
             }
-            let next = active?.next.map { "\($0.exercise) set \($0.set)/\($0.sets) rest \(Int($0.restAfter))s" } ?? "-"
+            let next = currentNext.map { "\($0.exercise) set \($0.set)/\($0.sets) rest \(Int($0.restAfter))s" } ?? "-"
             let restLeft = rest.map { Int($0.endDate.timeIntervalSinceNow) }
             print("OGWATCH \(step): rec=\(recorder.recording) active=\(active?.name ?? "-") next=\(next) rest=\(restLeft.map(String.init) ?? "-") unconfirmed=\(unconfirmed) running=\(workout.running) today=\(snap?.today?.name ?? "-")")
         }
@@ -123,11 +130,20 @@ final class WatchModel: NSObject, ObservableObject {
         snap = new
         lastSnapAt = Date()
         if let active = new.active { lastActive = active }
-        // The phone has caught up with every Done sent before this snapshot.
-        unconfirmed = 0
+        // Done the phone has applied is no longer waiting. A phone that does not say which (an
+        // older app), or a different session, has caught up with all of them.
+        if let applied = new.applied, new.active?.id == wasActive {
+            pendingDones.removeAll { applied.contains($0) }
+        } else {
+            pendingDones = []
+        }
         if new.rest != nil { localRest = nil }
         if let active = new.active, active.id != finishedId {
-            if !workout.running { workout.start(at: min(Date(), active.startDate)) }
+            if !workout.running {
+                let kind = WorkoutKind(name: active.activity)
+                let start = min(Date(), active.startDate)
+                Task { await workout.start(kind, at: start) }
+            }
         } else if wasActive != nil || workout.running {
             // Finished or thrown away on the phone: the wrist's workout ends and is saved.
             localRest = nil
@@ -153,9 +169,10 @@ final class WatchModel: NSObject, ObservableObject {
 
     // MARK: - Actions
 
-    func start(ids: [String]) {
+    func start(ids: [String], activity: String?) {
         send(["type": "start", "ids": ids, "at": Date().timeIntervalSince1970 * 1000])
-        workout.start()
+        let kind = WorkoutKind(name: activity)
+        Task { await workout.start(kind) }
     }
 
     // What a label says about the set it marks.
@@ -170,7 +187,7 @@ final class WatchModel: NSObject, ObservableObject {
 
     // Recording only: the set begins now. A rest still running is over.
     func startSet() {
-        guard let active, let next = active.next else { return }
+        guard let active, let next = currentNext else { return }
         let now = Date()
         if rest != nil { skipRest() }
         setStartedAt = now
@@ -179,31 +196,29 @@ final class WatchModel: NSObject, ObservableObject {
     }
 
     func done() {
-        guard let active, let next = active.next else { return }
+        guard let active, let next = currentNext else { return }
         let now = Date()
         var info = label(next, active)
         info["started"] = setStartedAt != nil
         recorder.mark("setEnd", at: now, info)
         setStartedAt = nil
-        // Only the first Done since the snapshot knows which set it is; the phone ticks the next
-        // open one for the others, in order (lib/watch.js). Their rest is a guess too: the same as
-        // the set the snapshot named, which is right while the exercise goes on.
+        // The set comes from the snapshot's queue, so every Done names its own, also the ones made
+        // while the phone sleeps (a superset alternates); a set already ticked on the phone
+        // meanwhile makes the phone tick the next open one (lib/watch.js watchTickTarget).
         let restSec = next.restAfter
         let endsAt = restSec > 0 ? now.addingTimeInterval(restSec) : nil
-        var event: [String: Any] = [
+        let id = UUID().uuidString
+        send([
             "type": "setDone",
-            "id": UUID().uuidString,
+            "id": id,
             "activeId": active.id,
             "at": now.timeIntervalSince1970 * 1000,
             "restSec": restSec,
             "restEndsAt": (endsAt?.timeIntervalSince1970 ?? 0) * 1000,
-        ]
-        if unconfirmed == 0 {
-            event["idx"] = next.idx
-            event["i"] = next.i
-        }
-        send(event)
-        unconfirmed += 1
+            "idx": next.idx,
+            "i": next.i,
+        ])
+        pendingDones.append(id)
         WKInterfaceDevice.current().play(.success)
         if let endsAt {
             localRest = Snapshot.Rest(endsAt: endsAt.timeIntervalSince1970 * 1000, total: restSec, paused: false, left: restSec, kind: "rest")
@@ -260,6 +275,9 @@ extension WatchModel: WCSessionDelegate {
         let context = session.receivedApplicationContext
         Task { @MainActor in
             if let snap = Snapshot.decode(context["snap"]) { self.apply(snap) }
+            // Whatever the context held, ask the phone for the latest: a reinstalled app has none,
+            // and a phone that already sent this exact snapshot does not send it again by itself.
+            self.send(["type": "hello"])
         }
     }
 

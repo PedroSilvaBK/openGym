@@ -10,6 +10,7 @@
 		007530D86DE3B61BC4E31DD7 /* RestActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32B30212DEE0BD274322EF01 /* RestActivity.swift */; };
 		07A6725F5C154A17C5EAECEB /* RecordingUploader.swift in Sources */ = {isa = PBXBuildFile; fileRef = D31692AD094A34D8AFBF0871 /* RecordingUploader.swift */; };
 		09686080114D5F52C7DEDDC0 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 140FB96E7D12D25AB44A2DD6 /* SwiftUI.framework */; };
+		191AE575D25424685E1ADD8B /* AppleHealthPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2633F488D9EC1F4E3350EF45 /* AppleHealthPlugin.swift */; };
 		1AFE158F6995375623A9D7B2 /* RestActivityWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 529948FBB9F49997E173A84F /* RestActivityWidget.swift */; };
 		25441F26B2C83DCB0DEDF979 /* WatchKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 545BB61AC7BEC2D3AC8EA75D /* WatchKit.framework */; };
 		2590FBE5605727662FB7A331 /* HealthKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BF561228604764D75E54E760 /* HealthKit.framework */; };
@@ -19,6 +20,7 @@
 		37B4198834B8F69D74DB914E /* OpenGymWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92716ED0B87E61E5E0C71508 /* OpenGymWatchApp.swift */; };
 		3C9E8FC520D4A641F5E81B7A /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C8B31A4E3ABE6F0721F9BF0C /* SwiftUI.framework */; };
 		40E8A6840725AC913378E244 /* RestAlertPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7346BE9A3016E85C6BC54EE /* RestAlertPlugin.swift */; };
+		483763B2FA2AB6FBC99AF97F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 17B686CFC6FB19A5EE8BE748 /* Assets.xcassets */; };
 		4A0BBDFE60545D25A81BD35A /* HealthKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 870AFE5136DE98D58003ED17 /* HealthKit.framework */; };
 		4F7F62A52D6A3EDC1D070B39 /* WatchConnectivity.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 6C5FC7AABC2289EA9FCC7800 /* WatchConnectivity.framework */; };
 		50379B232058CBB4000EE86E /* capacitor.config.json in Resources */ = {isa = PBXBuildFile; fileRef = 50379B222058CBB4000EE86E /* capacitor.config.json */; };
@@ -93,8 +95,10 @@
 /* Begin PBXFileReference section */
 		140FB96E7D12D25AB44A2DD6 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/SwiftUI.framework; sourceTree = DEVELOPER_DIR; };
 		172A790C0F9094192897EDA0 /* Watch.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = Watch.entitlements; sourceTree = "<group>"; };
+		17B686CFC6FB19A5EE8BE748 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		1CFC6AF6BA06A1E4FD6EFA00 /* WatchConnectivity.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WatchConnectivity.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/WatchConnectivity.framework; sourceTree = DEVELOPER_DIR; };
 		1D568912EFE4C41A756C0531 /* App.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
+		2633F488D9EC1F4E3350EF45 /* AppleHealthPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppleHealthPlugin.swift; sourceTree = "<group>"; };
 		2F68E3FC896CDDD57A66EB85 /* RestActivity.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = RestActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
 		32B30212DEE0BD274322EF01 /* RestActivity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RestActivity.swift; sourceTree = "<group>"; };
@@ -121,6 +125,7 @@
 		870AFE5136DE98D58003ED17 /* HealthKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = HealthKit.framework; path = Platforms/WatchOS.platform/Developer/SDKs/WatchOS26.0.sdk/System/Library/Frameworks/HealthKit.framework; sourceTree = DEVELOPER_DIR; };
 		92716ED0B87E61E5E0C71508 /* OpenGymWatchApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OpenGymWatchApp.swift; sourceTree = "<group>"; };
 		9FFA9223183485093B0BC02A /* SensorRecorder.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SensorRecorder.swift; sourceTree = "<group>"; };
+		A76D698E6DCD785EC6B5E1C8 /* CoreLocation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreLocation.framework; path = Platforms/WatchOS.platform/Developer/SDKs/WatchOS26.0.sdk/System/Library/Frameworks/CoreLocation.framework; sourceTree = DEVELOPER_DIR; };
 		A8F019197BCFF0BB77DA6840 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		AA0000000000000000000001 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		AA0100000000000000000001 /* PrintPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrintPlugin.swift; sourceTree = "<group>"; };
@@ -230,6 +235,7 @@
 				7AD02C7304636FC93149182E /* WatchPlugin.swift */,
 				1D568912EFE4C41A756C0531 /* App.entitlements */,
 				D31692AD094A34D8AFBF0871 /* RecordingUploader.swift */,
+				2633F488D9EC1F4E3350EF45 /* AppleHealthPlugin.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -285,6 +291,7 @@
 				6C5FC7AABC2289EA9FCC7800 /* WatchConnectivity.framework */,
 				870AFE5136DE98D58003ED17 /* HealthKit.framework */,
 				58987F816D82CFFEDFDC9816 /* CoreMotion.framework */,
+				A76D698E6DCD785EC6B5E1C8 /* CoreLocation.framework */,
 			);
 			name = watchOS;
 			sourceTree = "<group>";
@@ -300,6 +307,7 @@
 				CB2B1042F16C3F82BD09E540 /* Info.plist */,
 				172A790C0F9094192897EDA0 /* Watch.entitlements */,
 				9FFA9223183485093B0BC02A /* SensorRecorder.swift */,
+				17B686CFC6FB19A5EE8BE748 /* Assets.xcassets */,
 			);
 			name = Watch;
 			path = Watch;
@@ -407,6 +415,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				483763B2FA2AB6FBC99AF97F /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -482,6 +491,7 @@
 				8311C3BE8F353F3B88D85FE4 /* WatchLink.swift in Sources */,
 				77D98565705A88C1D3B1D0DF /* WatchPlugin.swift in Sources */,
 				07A6725F5C154A17C5EAECEB /* RecordingUploader.swift in Sources */,
+				191AE575D25424685E1ADD8B /* AppleHealthPlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

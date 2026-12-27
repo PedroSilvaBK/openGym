@@ -18,7 +18,7 @@ export const TEXT_MAX = 1000
 // is all cardio takes the machine's type when the catalogue says which machine it is, and "other"
 // when it does not (a custom exercise, burpees, cardio on two different machines).
 // The native side maps each name to its ExerciseSessionRecord.EXERCISE_TYPE_* constant.
-const CARDIO_TYPES = {
+export const CARDIO_TYPES = {
   '3666': 'walking',                // walking on incline treadmill
   '0685': 'running', '0684': 'running', '3656': 'running',
   '2138': 'biking_stationary', '0798': 'biking_stationary',

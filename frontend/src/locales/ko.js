@@ -2251,4 +2251,13 @@ export default {
   '{0} recordings · {1} MB': '기록 {0}개 · {1}MB',
   'Upload now': '지금 업로드',
   'Couldn’t upload. They stay on this phone and go up next time.': '업로드하지 못했습니다. 이 휴대폰에 남아 있다가 다음에 업로드됩니다.',
+  'Apple Health': 'Apple Health',
+  'Import workouts from Apple Health': 'Apple 건강에서 운동 가져오기',
+  'Runs, rides, swims and more from Apple’s Workout app and other apps, added to your history. Workouts recorded by openGym are not imported twice.': 'Apple 운동 앱과 다른 앱의 달리기, 사이클, 수영 등을 기록에 추가합니다. openGym으로 기록한 운동은 두 번 가져오지 않습니다.',
+  'Import from when?': '언제부터 가져올까요?',
+  'From today on': '오늘부터',
+  'The last 30 days': '최근 30일',
+  'The last year': '최근 1년',
+  'Import now': '지금 가져오기',
+  'Imported: {0}': '가져옴: {0}',
 }

@@ -2330,4 +2330,13 @@ export default {
   '{0} recordings · {1} MB': '{0}টি রেকর্ডিং · {1} MB',
   'Upload now': 'এখনই আপলোড করুন',
   'Couldn’t upload. They stay on this phone and go up next time.': 'আপলোড করা যায়নি। এগুলো এই ফোনেই থাকবে এবং পরের বার আপলোড হবে।',
+  'Apple Health': 'Apple Health',
+  'Import workouts from Apple Health': 'Apple Health থেকে ওয়ার্কআউট আমদানি করুন',
+  'Runs, rides, swims and more from Apple’s Workout app and other apps, added to your history. Workouts recorded by openGym are not imported twice.': 'Apple-এর Workout অ্যাপ ও অন্যান্য অ্যাপের দৌড়, সাইক্লিং, সাঁতার ও আরও অনেক কিছু আপনার ইতিহাসে যোগ হবে। openGym-এ রেকর্ড করা ওয়ার্কআউট দুবার আমদানি হয় না।',
+  'Import from when?': 'কবে থেকে আমদানি করবেন?',
+  'From today on': 'আজ থেকে',
+  'The last 30 days': 'গত ৩০ দিন',
+  'The last year': 'গত এক বছর',
+  'Import now': 'এখনই আমদানি করুন',
+  'Imported: {0}': 'আমদানি হয়েছে: {0}',
 }

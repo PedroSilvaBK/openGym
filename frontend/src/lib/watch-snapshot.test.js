@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { restAfterSet, watchSnapshot } from './watch-snapshot.js'
+import { restAfterSet, upcomingSets, watchActivity, watchSnapshot } from './watch-snapshot.js'
 
 const reps = (n, done = 0, extra = {}) => Array.from({ length: n }, (_, k) => ({ w: 60, r: 8, done: k < done, ...extra }))
 const base = over => ({ unit: 'kg', restSec: 90, routines: [], week: {}, dayPlan: {}, queue: null, ...over })
@@ -41,8 +41,8 @@ describe('watchSnapshot', () => {
   it('idle: today first, every routine to pick from, nothing running', () => {
     const S = base({ routines: [{ id: 'r1', name: 'Push' }, { id: 'r2', name: 'Pull' }], week: { 5: ['r2'] } })
     const snap = watchSnapshot(S, null, { nameOf, today: '2026-10-16' })   // a Friday
-    expect(snap.today).toEqual({ ids: ['r2'], name: 'Pull' })
-    expect(snap.routines).toEqual([{ id: 'r1', name: 'Push' }, { id: 'r2', name: 'Pull' }])
+    expect(snap.today).toEqual({ ids: ['r2'], name: 'Pull', activity: 'strength' })
+    expect(snap.routines).toEqual([{ id: 'r1', name: 'Push', activity: 'strength' }, { id: 'r2', name: 'Pull', activity: 'strength' }])
     expect(snap.active).toBe(null)
     expect(snap.rest).toBe(null)
   })
@@ -59,6 +59,8 @@ describe('watchSnapshot', () => {
     })
     const snap = watchSnapshot(S, null, { nameOf })
     expect(snap.active).toMatchObject({ id: 'w1', name: 'Full Body C', start: 1000, done: 1, total: 5 })
+    expect(snap.active.upcoming.map(n => n.exercise)).toEqual(['Squat', 'Squat', 'Row', 'Row'])
+    expect(snap.active.activity).toBe('strength')
     expect(snap.active.next).toMatchObject({ idx: 0, i: 1, exId: 'squat', exercise: 'Squat', set: 2, sets: 3, mode: 'reps', reps: 8, w: 60, restAfter: 180 })
   })
 
@@ -77,5 +79,45 @@ describe('watchSnapshot', () => {
 
   it('a rest that already ran out is not sent', () => {
     expect(watchSnapshot(base({}), { left: 0, total: 90, endsAt: 5000, ready: true }).rest).toBe(null)
+  })
+})
+
+describe('upcomingSets', () => {
+  it('alternates through a superset, round by round, then moves on', () => {
+    const entries = [
+      { id: 'bench', sg: 'g', sets: reps(3) },
+      { id: 'row', sg: 'g', sets: reps(3) },
+      { id: 'curl', sets: reps(2) },
+    ]
+    const order = upcomingSets(entries, 0, 90).map(n => `${entries[n.idx].id}${n.i + 1}`)
+    expect(order).toEqual(['bench1', 'row1', 'bench2', 'row2', 'bench3', 'row3', 'curl1', 'curl2'])
+  })
+
+  it('rests only when a superset round closes, and after each straight set', () => {
+    const entries = [{ id: 'bench', sg: 'g', sets: reps(2) }, { id: 'row', sg: 'g', sets: reps(2) }, { id: 'curl', sets: reps(2) }]
+    expect(upcomingSets(entries, 0, 90).map(n => n.restAfter)).toEqual([0, 90, 0, 90, 90, 0])
+  })
+
+  it('starts from the current exercise, picks up where the session is, and stops at max', () => {
+    const entries = [{ id: 'a', sets: reps(3, 2) }, { id: 'b', sets: reps(3) }]
+    expect(upcomingSets(entries, 0, 90).map(n => [n.idx, n.i])).toEqual([[0, 2], [1, 0], [1, 1], [1, 2]])
+    expect(upcomingSets(entries, 0, 90, 2)).toHaveLength(2)
+  })
+
+  it('takes a per-side set a side at a time', () => {
+    const lunge = { id: 'lunge', sets: [{ done: false, sides: { L: { done: false }, R: { done: false } } }] }
+    expect(upcomingSets([lunge], 0, 90).map(n => n.side)).toEqual(['L', 'R'])
+  })
+})
+
+describe('watchActivity', () => {
+  it('is strength as soon as one exercise is not cardio', () => {
+    expect(watchActivity([{ id: '2138', mode: 'cardio' }, { id: 'squat' }])).toBe('strength')
+    expect(watchActivity([])).toBe('strength')
+  })
+  it('takes the machine for all-cardio sessions, general cardio otherwise', () => {
+    expect(watchActivity([{ id: '2138', mode: 'cardio' }])).toBe('cycling')
+    expect(watchActivity([{ id: '0685', mode: 'cardio' }])).toBe('running')
+    expect(watchActivity([{ id: '2138', mode: 'cardio' }, { id: '0685', mode: 'cardio' }])).toBe('cardio')
   })
 })

@@ -8,6 +8,7 @@ class AppViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(RestAlertPlugin())
         bridge?.registerPluginInstance(PrintPlugin())
         bridge?.registerPluginInstance(WatchPlugin())
+        bridge?.registerPluginInstance(AppleHealthPlugin())
         #if DEBUG
         runDebugScript()
         #endif

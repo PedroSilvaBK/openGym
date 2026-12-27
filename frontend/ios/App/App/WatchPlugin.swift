@@ -51,6 +51,18 @@ public class WatchPlugin: CAPPlugin, CAPBridgedPlugin {
         call.resolve()
     }
 
+    static func activityType(_ name: String) -> HKWorkoutActivityType {
+        switch name {
+        case "cycling": return .cycling
+        case "running": return .running
+        case "walking": return .walking
+        case "elliptical": return .elliptical
+        case "stairs": return .stairClimbing
+        case "cardio": return .mixedCardio
+        default: return .traditionalStrengthTraining
+        }
+    }
+
     @objc func recordings(_ call: CAPPluginCall) {
         call.resolve(["files": WatchLink.shared.recordings])
     }
@@ -83,13 +95,13 @@ public class WatchPlugin: CAPPlugin, CAPBridgedPlugin {
         call.resolve(WatchLink.shared.status)
     }
 
-    // HealthKit launches the watch app straight into a strength workout (OpenGymWatchApp's
-    // handle(_ workoutConfiguration:)). Asks once for permission to save workouts, which that
-    // launch needs.
+    // HealthKit launches the watch app straight into the session's kind of workout (`activity`,
+    // lib/watch-snapshot.js watchActivity; OpenGymWatchApp's handle(_ workoutConfiguration:)).
+    // Asks once for permission to save workouts, which that launch needs.
     @objc func startWatchApp(_ call: CAPPluginCall) {
         guard HKHealthStore.isHealthDataAvailable() else { return call.resolve(["started": false]) }
         let config = HKWorkoutConfiguration()
-        config.activityType = .traditionalStrengthTraining
+        config.activityType = Self.activityType(call.getString("activity") ?? "strength")
         config.locationType = .indoor
         health.requestAuthorization(toShare: [HKObjectType.workoutType()], read: []) { [weak self] _, _ in
             self?.health.startWatchApp(with: config) { started, error in

@@ -5,8 +5,8 @@ import { useUI } from './useUI.js'
 import { todayISO, exerciseNameText } from '../lib/format.js'
 import { exOr } from '../lib/exercises.js'
 import { liveSession } from '../lib/rest-alert.js'
-import { watchSnapshot } from '../lib/watch-snapshot.js'
-import { onRecordingArrived, onWatchNudge, pullWatchEvents, queueWatchTick, resendWatchSnapshot, sendWatchSnapshot, startWatchApp, uploadRecordings } from '../lib/watch.js'
+import { watchActivity, watchSnapshot } from '../lib/watch-snapshot.js'
+import { onRecordingArrived, onWatchNudge, pullWatchEvents, queueWatchTick, recentWatchEvents, resendWatchSnapshot, sendWatchSnapshot, startWatchApp, uploadRecordings } from '../lib/watch.js'
 import { remoteAuth } from '../lib/api.js'
 
 const nameOf = e => exerciseNameText(exOr(e?.id))
@@ -15,7 +15,8 @@ let timer = null
 const push = () => {
   clearTimeout(timer)
   timer = setTimeout(() => {
-    sendWatchSnapshot(watchSnapshot(useStore.getState().S, useUI.getState().timer, { nameOf, today: todayISO() }))
+    const snap = watchSnapshot(useStore.getState().S, useUI.getState().timer, { nameOf, today: todayISO() })
+    sendWatchSnapshot({ ...snap, applied: recentWatchEvents() })
   }, 250)
 }
 
@@ -29,7 +30,7 @@ const followSession = S => {
   if (key === liveKey) return
   const started = liveKey !== null && key && !liveKey
   liveKey = key
-  if (started && !fromWatch) startWatchApp()
+  if (started && !fromWatch) startWatchApp(watchActivity(S.active.entries))
   fromWatch = false
 }
 
@@ -40,6 +41,9 @@ const goToWorkout = () => {
 // Resolves once the event has taken effect (lib/watch.js pullWatchEvents acks it then).
 async function onEvent(ev) {
   if (!ev) return
+  // Afterwards (debounced, so after it is marked applied) the watch hears that it was: also for an
+  // event that changed nothing here.
+  push()
   const S = useStore.getState().S
   switch (ev.type) {
     case 'start': {

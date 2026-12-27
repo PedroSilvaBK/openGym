@@ -2251,4 +2251,13 @@ export default {
   '{0} recordings · {1} MB': '{0} 条记录 · {1} MB',
   'Upload now': '立即上传',
   'Couldn’t upload. They stay on this phone and go up next time.': '上传失败。它们会留在这台手机上，下次再上传。',
+  'Apple Health': 'Apple Health',
+  'Import workouts from Apple Health': '从 Apple 健康导入体能训练',
+  'Runs, rides, swims and more from Apple’s Workout app and other apps, added to your history. Workouts recorded by openGym are not imported twice.': '来自 Apple 体能训练 App 和其他 App 的跑步、骑行、游泳等，会加入你的记录。openGym 记录的训练不会重复导入。',
+  'Import from when?': '从什么时候开始导入？',
+  'From today on': '从今天起',
+  'The last 30 days': '最近 30 天',
+  'The last year': '最近一年',
+  'Import now': '立即导入',
+  'Imported: {0}': '已导入：{0}',
 }

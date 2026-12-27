@@ -26,20 +26,22 @@ struct IdleView: View {
                 if let snap = model.snap {
                     if let today = snap.today {
                         Section("Today") {
-                            Button { model.start(ids: today.ids) } label: {
-                                Label(today.name, systemImage: "play.fill").foregroundStyle(accent)
+                            Button { model.start(ids: today.ids, activity: today.activity) } label: {
+                                Label(today.name, systemImage: WorkoutKind(name: today.activity).symbol).foregroundStyle(accent)
                             }
                         }
                     }
                     if !snap.routines.isEmpty {
                         Section("Routines") {
                             ForEach(snap.routines) { r in
-                                Button(r.name) { model.start(ids: [r.id]) }
+                                Button { model.start(ids: [r.id], activity: r.activity) } label: {
+                                    Label(r.name, systemImage: WorkoutKind(name: r.activity).symbol)
+                                }
                             }
                         }
                     }
                     Section {
-                        Button("Freestyle") { model.start(ids: []) }
+                        Button("Freestyle") { model.start(ids: [], activity: nil) }
                     }
                     Section {
                         Toggle("Record motion", isOn: $model.recordingOn)
@@ -64,7 +66,9 @@ struct ActiveView: View {
 
     var body: some View {
         TabView {
-            Group {
+            // Redrawn at the rest's end by the system itself, not only when something else changes:
+            // with the wrist down (always-on) nothing else would, and 0:00 would stay up.
+            TimelineView(.explicit(model.rest.map { [$0.endDate] } ?? [])) { _ in
                 if let rest = model.rest {
                     RestView(rest: rest)
                 } else {
@@ -82,8 +86,7 @@ struct SetView: View {
     @EnvironmentObject var model: WatchModel
 
     var body: some View {
-        let active = model.active
-        let next = active?.next
+        let next = model.currentNext
         VStack(alignment: .leading, spacing: 4) {
             if let next {
                 Text(next.exercise)
@@ -92,8 +95,7 @@ struct SetView: View {
                     .minimumScaleFactor(0.7)
                 if model.recording { RecBadge() }
                 HStack(spacing: 4) {
-                    // Sets ticked here that the phone has not answered yet move the count on.
-                    Text("Set \(min(next.sets, next.set + model.unconfirmed)) of \(next.sets)")
+                    Text("Set \(next.set) of \(next.sets)")
                     if next.warmup { Text("· warm-up") }
                     if let side = next.side { Text("· \(side == "L" ? "left" : "right")") }
                 }
@@ -156,11 +158,13 @@ struct RestView: View {
                 if rest.paused {
                     Text(clock(Int(rest.left)))
                 } else {
-                    Text(timerInterval: Date()...rest.endDate, countsDown: true)
+                    // Never Date()...end once the end has passed: a backwards range traps, and this
+                    // view can be drawn a moment after the rest ran out.
+                    Text(timerInterval: countdownRange(to: rest.endDate), countsDown: true)
                 }
             }
             .font(.system(size: 44, weight: .semibold).monospacedDigit())
-            if let next = model.active?.next {
+            if let next = model.currentNext {
                 Text(next.exercise).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
             }
             if model.recording {
@@ -229,6 +233,12 @@ struct ControlsView: View {
             Button("Finish", role: .destructive, action: model.finish)
         }
     }
+}
+
+// A countdown to `end` that is never a backwards range.
+func countdownRange(to end: Date) -> ClosedRange<Date> {
+    let now = Date()
+    return min(now, end)...end
 }
 
 // Recording is on for this workout.
