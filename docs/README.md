@@ -54,6 +54,7 @@ All settings live in `.env`; [`.env.example`](../.env.example) explains each one
 | [App stores and releases](APP_STORES.md) | You're shipping a release: the APK, Google Play and the App Store |
 | [scripts/](../scripts/README.md) | You want to know which build script does what |
 | [CLAUDE.md](../CLAUDE.md) | The same project context in the form Claude Code sessions start from |
+| [Set detection data](../ml/README.md) | You want to record your Apple Watch's motion during workouts, or work on detecting sets from it |
 | [HTTP API](API.md) | You're touching routes; the OpenAPI spec is the source of truth |
 | [Roadmap](../ROADMAP.md) | You want to know what's planned and where your idea fits |
 | [Changelog](../CHANGELOG.md) | You want to know what changed in a release |
