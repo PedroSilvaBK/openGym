@@ -2,14 +2,16 @@ name: opengym
 
 services:
   # Passkey auth + per-user data (Node, no framework).
-  # image: prebuilt (docker compose pull). build: from source (docker compose up --build).
+  # This fork always builds from its own source (Apple Watch recordings, ml/README.md): the images
+  # get local names and `pull_policy: build`, so `docker compose up -d` builds them and a
+  # `docker compose pull` can never swap in upstream's prebuilt ghcr.io images, which lack the
+  # fork's routes. Update with: git pull && docker compose up -d
   api:
-    image: ghcr.io/duartesantos8/opengym-api:latest
+    image: opengym-fork-api:local
+    pull_policy: build
     # Default target: no AI runtime, no AI dependency — the image every instance has always had.
     # To opt into the AI Coach, build the other target instead:
-    #     API_TARGET=coach docker compose up --build api
-    # `--build` matters: with an `image:` also set, compose would otherwise pull the prebuilt
-    # default rather than build the coach one.
+    #     API_TARGET=coach docker compose up -d api
     build:
       context: ./api
       target: ${API_TARGET:-default}
@@ -31,11 +33,14 @@ services:
       # is `tar czf … data/`, and a live refresh token must not end up inside it. Nothing here
       # needs backing up — if you lose it, sign the provider in again.
       - ./coach-auth:/coach-auth
+    networks:
+      - edge
 
   # Builds the React frontend (multi-stage) and serves it, proxying /api → api
   # and the exercise animations, which are part of the image. Single origin for passkeys.
   web:
-    image: ghcr.io/duartesantos8/opengym-web:latest
+    image: opengym-fork-web:local
+    pull_policy: build
     build:
       context: .
       dockerfile: web/Dockerfile
@@ -75,6 +80,10 @@ services:
       # the mcp service starts fine and /mcp answers that it is off.
       - MCP_BACKEND=${MCP_BACKEND:-mcp}
       - MCP_PORT=${MCP_PORT:-3100}
+    networks:
+      edge:
+      proxy:
+        aliases: [open-gym-web]
 
   # Optional: MCP over HTTPS, so an AI assistant that cannot start a local process (a hosted one,
   # a phone app) can use openGym's tools at https://<your host>/mcp with a scoped token from
@@ -83,7 +92,8 @@ services:
   # each request's own token. docs/MCP_REMOTE.md.
   mcp:
     profiles: [mcp]
-    image: ghcr.io/duartesantos8/opengym-mcp:latest
+    image: opengym-fork-mcp:local
+    pull_policy: build
     build:
       context: .
       dockerfile: mcp/Dockerfile
@@ -98,3 +108,11 @@ services:
       - ORIGIN=${ORIGIN:-}
       # The prefix under a subpath deployment, for the sign-in pointer its 401 carries.
       - BASE_PATH=${BASE_PATH:-}
+    networks:
+      - edge
+
+networks:
+  edge:
+    driver: bridge
+  proxy:
+    external: true
