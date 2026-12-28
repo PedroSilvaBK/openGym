@@ -6,8 +6,8 @@ import { buildDemoState } from './demoSeed.js'
 import {
   effortSummary, effortWeeks, effortHistogram, hasEffort, displayScale, avgRir,
   rirOf, isHardSet, MIN_RATED, HARD_RIR
-} from './effort.js'
-import { effortOf, modeOf } from './history.js'
+} from './effort.ts'
+import { effortOf, modeOf } from './history.ts'
 
 const S = buildDemoState()
 const eachSet = fn => S.workouts.forEach(w => w.entries.forEach(e => e.sets.forEach(s => fn(s, w, e))))
@@ -122,7 +122,8 @@ describe('demo seed — the training stream is a fixture', () => {
   let D = null
 
   beforeAll(() => {
-    vi.useFakeTimers({ now: new Date(TODAY + 'T12:00:00Z'), toFake: ['Date'] })
+    // Local noon: 12:00 UTC is already tomorrow east of UTC+12, and the seed counts in local days.
+    vi.useFakeTimers({ now: new Date(TODAY + 'T12:00:00'), toFake: ['Date'] })
     D = buildDemoState()
   })
   afterAll(() => vi.useRealTimers())

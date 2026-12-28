@@ -1,9 +1,23 @@
 import { supersetMeta } from './superset-meta.js'
 // Pure decisions for the active-workout superset flow. Keeping these independent of React and
 // the stores makes the uneven-round and re-check rules explicit and directly testable.
-import { isWarmupRow } from './workout-model.js'
+import { isWarmupRow } from './workout-model.ts'
 
 const hasWork = (entries, idx) => !!entries[idx]?.sets?.some(set => !set.done)
+
+/**
+ * The unit Prev (`dir` -1) or Next (+1) lands on from unit `from` in Cards and Focus, or -1 at
+ * either end. With "Skip completed exercises" (#523, `skipDone`) it jumps over units whose every
+ * set is done; when everything that way is done it takes the next one after all, so the buttons
+ * and the swipe still step through a finished session.
+ */
+export function stepUnitIndex(entries, units, from, dir, skipDone = false) {
+  const n = from + dir
+  if (!Array.isArray(units) || n < 0 || n >= units.length) return -1
+  if (!skipDone) return n
+  for (let i = n; i >= 0 && i < units.length; i += dir) if ((units[i] || []).some(idx => hasWork(entries, idx))) return i
+  return n
+}
 
 // Return the first unfinished navigation unit after the current one, wrapping once so a user
 // who completed units out of order is never offered workout completion while earlier work remains.
@@ -62,8 +76,10 @@ export function restAfterSet({ unitDone, lastUnit }) {
  * So: fill a gap, never disturb a rest that is already counting down. A timer that is running
  * belongs to the set you finished most recently, which is a better answer than restarting it.
  */
-export function restOnRecheck({ timerRunning, unitDone, lastUnit }) {
-  return !timerRunning && restAfterSet({ unitDone, lastUnit })
+// `roundDone`: in a superset, whether this was the round's last open member. A set ticked again in
+// the middle of a round owes no rest yet: the round's rest comes after its last member (#1623).
+export function restOnRecheck({ timerRunning, unitDone, lastUnit, roundDone = true }) {
+  return !timerRunning && (unitDone || roundDone) && restAfterSet({ unitDone, lastUnit })
 }
 
 /**
@@ -94,9 +110,42 @@ export function restSecFor(entries, unit, defaultRestSec, setRest = null) {
   return idxs.reduce((longest, idx) => {
     // `setRest` is the ticked set's own rest ({ idx, sec }, a pyramid set): it stands in for
     // that member's exercise rest, and a superset still takes the longest of the group.
-    const own = setRest && setRest.idx === idx && setRest.sec > 0 ? setRest.sec : entries?.[idx]?.target?.restSec
-    return Math.max(longest, own > 0 ? own : fallback)
+    const own = setRest && setRest.idx === idx && setRest.sec > 0 ? setRest.sec : ownExerciseRest(entries?.[idx]?.target)
+    return Math.max(longest, own ?? fallback)
   }, 0)
+}
+
+/**
+ * An exercise's own rest after its work sets: its `restSec`, 0 when it is set to "No timer"
+ * (`restOff`, Discord: a 0:00 rest used to mean "the default", so there was no way to say none),
+ * or null when it has none of its own and the default applies. Older apps don't know `restOff`
+ * and read such an exercise as following the default, which is what it did before. A time picked
+ * on one of them next to a restOff it kept wins: it is the newer choice.
+ */
+export function ownExerciseRest(target) {
+  const v = Math.round(Number(target?.restSec)) || 0
+  if (v > 0) return v
+  return target?.restOff === true ? 0 : null
+}
+
+/**
+ * The rest after the last set of an exercise (or a superset's last round), into the next one
+ * (D#487): walking to another machine, loading another bar. The exercise's own `nextRestSec`
+ * (`nextRestOff` for "No timer"), the longest across a superset; else the profile's
+ * (Settings > Workout, `profileSec`, 0 = no timer); else null, which means "like the work sets",
+ * the rest every exercise took into the next before this existed.
+ */
+export function transitionRestFor(entries, unit, profileSec) {
+  const idxs = Array.isArray(unit) && unit.length ? unit : []
+  let own = null
+  for (const idx of idxs) {
+    const tg = entries?.[idx]?.target
+    const v = Math.round(Number(tg?.nextRestSec)) || 0
+    if (v > 0) own = Math.max(own ?? 0, v)
+    else if (tg?.nextRestOff === true) own = Math.max(own ?? 0, 0)
+  }
+  if (own !== null) return own
+  return typeof profileSec === 'number' && Number.isFinite(profileSec) && profileSec >= 0 ? Math.round(profileSec) : null
 }
 
 /**
@@ -105,17 +154,52 @@ export function restSecFor(entries, unit, defaultRestSec, setRest = null) {
  * Ramp sets are light and short, so an exercise may carry its own `warmupRestSec` in its target
  * next to `restSec`. It applies between ramp sets only: the break after the LAST ramp set, into
  * the first work set, is `workRestSec` (the value restSecFor resolved), because that is the rest
- * the first heavy set actually needs. An exercise without the field, or a work set, rests
- * `workRestSec` — exactly what every routine did before the field existed.
+ * the first heavy set actually needs. An exercise without the field falls back to `profileSec`,
+ * the profile's warm-up rest (0 = no timer), and without that, like a work set, rests
+ * `workRestSec` — exactly what every routine did before either existed.
  */
-export function warmupRestSecFor(entry, setIdx, workRestSec) {
+export function warmupRestSecFor(entry, setIdx, workRestSec, profileSec) {
   const sets = Array.isArray(entry?.sets) ? entry.sets : []
   const set = sets[setIdx]
   if (!set || !isWarmupRow(set)) return workRestSec
   const next = sets.slice(setIdx + 1).find(s => !s.done)
   if (!next || !isWarmupRow(next)) return workRestSec
+  // "No timer" between ramp sets: an optional `warmupRestOff` (set in the exercise's settings).
+  if (entry?.target?.warmupRestOff === true) return 0
   const own = Number(entry?.target?.warmupRestSec)
-  return own > 0 ? own : workRestSec
+  if (own > 0) return own
+  // Then the profile's (Settings > Workout, S.warmupRestSec): 0 is "no timer", absent is like
+  // the work sets.
+  const all = typeof profileSec === 'number' && Number.isFinite(profileSec) ? Math.round(profileSec) : null
+  if (all === 0) return 0
+  return all > 0 ? all : workRestSec
+}
+
+/**
+ * One set's own rest, picked from its set menu for this session (#609), or null for none.
+ * 0 is a real choice ("No timer"), so only a missing or broken field means "as the exercise".
+ */
+export function ownSetRest(row) {
+  const v = row?.restSec
+  return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.round(v) : null
+}
+
+/**
+ * The break between the two sides of one per-side set, or null for none. An exercise may set its
+ * own `sideRestSec` (optional, Discord "set-specific rest timers"). Without it nothing changes:
+ * a timed hold pauses `switchSec` (capped at the set's rest, and none with the rest switched off),
+ * and a reps set has no break between its sides, as before the field existed. `sideRestOff`
+ * is "no timer" for a hold that wants its switch pause gone but keeps its set rest (#636).
+ * `ownSec` is the set's own rest from its menu (ownSetRest, #609): given, it is this one set's
+ * pause between its sides too (0 = none), before anything the exercise says (#853).
+ */
+export function sideRestFor(target, { timed, restAfter, switchSec, ownSec = null }) {
+  if (typeof ownSec === 'number' && Number.isFinite(ownSec) && ownSec >= 0) return ownSec > 0 ? Math.round(ownSec) : null
+  if (target?.sideRestOff === true) return null
+  const own = Math.round(Number(target?.sideRestSec)) || 0
+  if (own > 0) return own
+  if (timed && restAfter > 0) return Math.min(switchSec, restAfter)
+  return null
 }
 
 // Decide where a newly completed superset set goes next. Spent members are skipped, including
@@ -133,4 +217,58 @@ export function supersetFlowStep(entries, unit, fromIdx) {
   const nextIdx = wrapped.find(idx => hasWork(entries, idx)) ?? null
   const roundDone = !unit.slice(pos + 1).some(idx => hasWork(entries, idx))
   return { unitDone: false, roundDone, nextIdx }
+}
+
+/**
+ * The superset's own short rest between its members (#1656, `sgGap`), in seconds, 0 for none:
+ * A, then 15 s, then B. Off unless the group set one. A circuit (lib/circuit.js) times its own
+ * stations, so a gap a member still carries from before it became one does nothing there.
+ */
+export function supersetGapFor(entries, unit) {
+  if (!Array.isArray(entries) || !Array.isArray(unit) || unit.length < 2) return 0
+  if (unit.some(idx => entries[idx]?.target?.sgCircuit)) return 0
+  return supersetMeta(entries, unit, { onTarget: true }).gap || 0
+}
+
+/**
+ * The rest a newly ticked set of member `fromIdx` earns on its way to the next member of the same
+ * round (#1656), or 0: no gap set, the round is over (its rest is the round's, restSecFor) or the
+ * whole group is done (the rest into the next exercise, transitionRestFor).
+ */
+export function supersetGapRest(entries, unit, fromIdx) {
+  const step = supersetFlowStep(entries, unit, fromIdx)
+  if (!step || step.unitDone || step.roundDone || step.nextIdx == null) return 0
+  return supersetGapFor(entries, unit)
+}
+
+/**
+ * Where Cards and Focus move on their own once the rest after a timed exercise's last set has run
+ * out (#532): a plank or an L-sit has nothing to adjust before the next exercise, so the screen
+ * goes there without a tap. Only when every exercise of the unit the rest was for is timed
+ * (`isTimed(idx)`) and finished, and that unit is still the one on screen; then the next unit with
+ * work left (nextUnfinishedUnit), its first exercise. null for anything else: weighted work still
+ * waits for Next, as before, unless the profile asked for it to move on too (#1017, Settings →
+ * Workout → "Next exercise when the rest ends", on by default): the caller then passes an `isTimed` that says yes
+ * to every exercise. A superset still only moves on once its whole round is done.
+ */
+export function advanceAfterTimedRest(entries, units, forIdx, cur, isTimed) {
+  if (!Array.isArray(entries) || !Array.isArray(units) || !Number.isInteger(forIdx)) return null
+  const unit = units.find(u => u.includes(forIdx))
+  if (!unit || !unit.includes(cur)) return null
+  if (!unit.every(idx => isTimed(idx) && (entries[idx]?.sets || []).length > 0 && !hasWork(entries, idx))) return null
+  const next = nextUnfinishedUnit(entries, units, forIdx)
+  return next ? next[0] : null
+}
+
+
+/**
+ * The kind of rest a ticked set starts (#165), for the sound at its end: 'exercise' once the unit
+ * is done and another one follows, 'superset' between the rounds of a superset, 'warmup' after a
+ * warm-up set, 'work' between working sets. Settings → Sound can give each its own.
+ */
+export function restKindAfter({ row, unitDone = false, superset = false }) {
+  if (unitDone) return 'exercise'
+  if (superset) return 'superset'
+  if (row && isWarmupRow(row)) return 'warmup'
+  return 'work'
 }

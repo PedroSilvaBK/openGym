@@ -7,10 +7,10 @@ import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createRoot } from 'react-dom/client'
 
-import { registerCustom } from './lib/exercises.js'
+import { registerCustom } from './lib/exercises.ts'
 import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
-import { _setLangState } from './lib/i18n-core.js'
+import { _setLangState } from './lib/i18n-core.ts'
 import { bindUI } from './components/ui.jsx'
 import { Thumb } from './components/Media.jsx'
 import { customExSheet, exerciseDetailSheet, exConfigSheet } from './sheets.jsx'
@@ -65,7 +65,8 @@ describe('a custom exercise stored without the flag', () => {
     seed(ex)
     exerciseDetailSheet(ex)
     const host = renderTop()
-    expect(buttons(host)).toEqual(expect.arrayContaining(['Edit', 'Delete']))
+    // Delete is the red row at the end of the sheet since 1.4.5 (P6)
+    expect(buttons(host)).toEqual(expect.arrayContaining(['Edit', 'Delete exercise']))
   })
 
   it('Edit opens the form filled in with it', () => {
@@ -76,7 +77,7 @@ describe('a custom exercise stored without the flag', () => {
     const form = renderTop()
     expect(form.textContent).toContain('Edit custom exercise')
     expect(form.querySelector('input.input').value).toBe('My row')
-    expect(form.querySelector('.chip.on').textContent).toBe('back')
+    expect(form.querySelector('.chip.on').textContent).toBe('Back')
   })
 
   it('Delete takes it out of the routines and keeps the name in history', () => {
@@ -86,7 +87,8 @@ describe('a custom exercise stored without the flag', () => {
       workouts: [{ d: '2026-09-01', entries: [{ id: 'cx1', sets: [{ r: 8, w: 40, done: true }] }] }],
     })
     exerciseDetailSheet(ex)
-    click(renderTop(), 'button', 'Delete')
+    // a red row at the end of the sheet since 1.4.5 (P6), still with its confirmation
+    click(renderTop(), 'button', 'Delete exercise')
     click(renderTop(), 'button', 'Delete')   // the confirmation
     expect(S().customEx).toEqual([])
     expect(S().routines[0].ex.map(e => e.id)).toEqual(['0027'])
@@ -113,7 +115,7 @@ describe('a custom exercise stored without the flag', () => {
     seed(ex)
     customExSheet(ex)
     const form = renderTop()
-    expect([...form.querySelectorAll('.chip.on')].map(c => c.textContent)).toContain('custom')
+    expect([...form.querySelectorAll('.chip.on')].map(c => c.textContent)).toContain('Custom')
     act(() => {
       const el = form.querySelector('input.input')
       Object.getOwnPropertyDescriptor(el.constructor.prototype, 'value').set.call(el, 'My cable row')

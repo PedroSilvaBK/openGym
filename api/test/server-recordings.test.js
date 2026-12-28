@@ -1,5 +1,5 @@
 /* Apple Watch recordings (recordings.js): a motion file uploaded in chunks that each fit the 5 MB
-   /api/ cap, completed by its manifest, listed, downloaded and deleted — each profile seeing only
+   /api/ cap, completed by its manifest, listed, downloaded and deleted, each profile seeing only
    its own. Real server.js in a child. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -25,7 +25,7 @@ const manifest = { format: 'opengym-watch-motion', version: 1, start: 1760717700
 async function startServer(t, env = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-rec-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
-  const users = [A, B].map(id => ({ id, name: id, created: new Date().toISOString() }));
+  const users = [A, B].map(id => ({ id, name: id, created: new Date().toISOString(), admin: id === B }));
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users, creds: [], subs: [], invites: [] }));
   const child = spawn(process.execPath, ['server.js'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
@@ -122,4 +122,17 @@ test('no session, a bad name, an oversized chunk and the quota are refused; with
   const off = await startServer(t, { RECORDINGS: '' });
   assert.equal((await fetch(`${off.api}/api/recordings`, { headers: bearer(A) })).status, 404);
   assert.equal((await (await fetch(`${off.api}/api/config`)).json()).recordings, undefined);
+});
+
+test('deleting a profile takes its recordings along, also once recordings are switched off', async t => {
+  const h = await startServer(t, { RECORDINGS: '' });
+  const dir = uid => path.join(h.dataDir, 'recordings', uid);
+  for (const uid of [A, B]) {
+    fs.mkdirSync(dir(uid), { recursive: true });
+    fs.writeFileSync(path.join(dir(uid), `${NAME}.json`), JSON.stringify(manifest));
+  }
+  const r = await fetch(`${h.api}/api/admin/user/delete`, { method: 'POST', headers: { ...bearer(B), 'Content-Type': 'application/json' }, body: JSON.stringify({ id: A }) });
+  assert.equal(r.status, 200);
+  assert.ok(!fs.existsSync(dir(A)));
+  assert.ok(fs.existsSync(dir(B)));
 });

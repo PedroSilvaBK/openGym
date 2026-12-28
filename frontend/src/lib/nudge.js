@@ -21,9 +21,9 @@
 // Copy: three tones, one title and four lines each. The line is chosen by the date, so a day
 // always gets the same one and consecutive days rotate. Keys are the English source strings;
 // api/nudge-copy.js carries the server's copy of their translations (a test keeps the two equal).
-import { isoOf } from './format.js'
-import { effectiveRoutineIds } from './history.js'
-import { queueLiveOn } from './queue.js'
+import { isoOf } from './format.ts'
+import { effectiveRoutineIds } from './history.ts'
+import { queueLiveOn } from './queue.ts'
 import { excusedOn } from './day-notes.js'
 
 export const NUDGE_TONES = ['friendly', 'guilt', 'drill']
@@ -74,7 +74,6 @@ export function nudgeMinute(reminderTime) {
   const at = Math.max(EVENING, Number.isNaN(r) ? 0 : r + AFTER_REMINDER)
   return at > LATEST ? null : at
 }
-export const NUDGE_LATEST_MINUTE = LATEST
 
 const dayBefore = iso => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() - 1); return isoOf(d) }
 const logged = (S, iso) => (S.workouts || []).some(w => w?.d === iso)

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { parseWorkoutCSV } from './import-csv.js'
-import { setLabel, effortOf } from './history.js'
+import { setLabel, effortOf } from './history.ts'
 
 // Headers as the real exports write them, trimmed to the columns that matter here.
 const HEVY = 'title,start_time,end_time,exercise_title,set_index,set_type,weight_kg,reps,rpe'
@@ -80,14 +80,14 @@ describe('importing effort from another app', () => {
     expect(setLabel('0025', s)).toBe('60×10 (RIR 2)')
   })
 
-  it('puts no effort on a cardio row', () => {
-    // a treadmill row has no third stepper to show it in
+  it('keeps an exported RPE on a cardio row', () => {
+    // a treadmill row has no third stepper; this rating is used by the fatigue estimate
     const p = rows('Date,Exercise,Distance,Distance Unit,Time,RPE',
       '2026-01-12,Running,5,km,00:30:00,7')
     const s = setsOf(p)[0]
     expect(s.min).toBe(30)
-    expect('rpe' in s).toBe(false)
-    expect(p.rpeSets).toBe(0)
+    expect(s.rpe).toBe(7)
+    expect(p.rpeSets).toBe(1)
   })
 
   it('leaves a file without any rating column exactly as it was', () => {
@@ -104,7 +104,7 @@ describe('importing effort from another app', () => {
       '2026-01-12,Bench Press,135,lbs,10,8',
     ].join('\n'), { unit: 'kg' })
     const s = setsOf(p)[0]
-    expect(s.w).toBe(61.2)
+    expect(s.w).toBe(61.23)
     expect(s.rpe).toBe(8)
     expect('u' in s).toBe(false)              // the row's unit marker never reaches the set
   })

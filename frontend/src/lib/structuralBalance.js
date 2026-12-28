@@ -1,8 +1,8 @@
-import { estimate1RM, FORMULAS, DEFAULT_FORMULA } from './onerm.js'
-import { LB_TO_KG } from './recovery.js'
-import { isBw } from './history.js'
-import { EXIDX, isAssisted } from './exercises.js'
-import { isSideSet, isWarmupRow } from './workout-model.js'
+import { estimate1RM, FORMULAS, DEFAULT_FORMULA } from './onerm.ts'
+import { LB_TO_KG } from './recovery.ts'
+import { isBw } from './history.ts'
+import { EXIDX, isAssisted } from './exercises.ts'
+import { isSideSet, isWarmupRow } from './workout-model.ts'
 import { BALANCE_STATUSES, BORDERLINE_BAND_PCT, EVALUATION_MODES } from './structuralBalanceTemplates.js'
 
 const kgOf = (n, unit) => (unit === 'lb' ? Number(n) * LB_TO_KG : Number(n))
@@ -49,7 +49,7 @@ const beltOnLifter = id => {
 // body when the entry is flagged bodyweight — would score more help as a stronger lift. A 0
 // there is a row with no help entered, not a set done without any (history.js), and help at or
 // above body mass moved nothing: both are left unscored.
-const onLifter = entry => {
+export const onLifter = entry => {
   const bodyweight = entry.target?.bodyweight ?? entry.bodyweight
   return bodyweight == null ? isBw({ id: entry.id }) || beltOnLifter(entry.id) : !!bodyweight
 }

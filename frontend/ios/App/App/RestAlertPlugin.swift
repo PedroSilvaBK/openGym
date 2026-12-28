@@ -1,213 +1,551 @@
-import ActivityKit
+import AVFoundation
+import AudioToolbox
 import Capacitor
 import Foundation
+import UIKit
 import UserNotifications
 
 /**
- * The iOS side of lib/rest-alert.js: the same plugin name and calls as Android's RestAlert, so the
- * page books a rest the same way on both. Where Android posts a countdown notification and an
- * alarm, iOS shows a Live Activity (Dynamic Island + lock screen, ../Shared/RestActivity.swift)
- * and books a local notification for the end of the rest.
+ * The rest-over alert on the iPhone (lib/rest-alert.js, the same calls as RestAlertPlugin.java).
  *
- * iOS only: workout / endWorkout keep the same Live Activity up for the whole live session, showing
- * its running time between rests (lib/rest-alert.js showWorkoutActivity).
+ * iOS stops the page's countdown as soon as the app leaves the screen, so the end of a rest is a
+ * local notification scheduled for the moment it ends, with the end tone Settings → Sound picked
+ * (RestTone.swift). With the app in front the page rings the end itself, so the notification is
+ * only pending while the app is in the background: it is taken back when the app comes to the
+ * front and put back for the same moment when the app leaves it. A paused rest has no end, so
+ * hold() calls the notification off; resuming schedules it again.
  *
- * Not here: buzz and tone (an alarm-strength vibration and a ducking end tone). The page's
- * own vibration and chime are what iOS gets; rest-alert.js does not call them on iOS.
+ * tone() plays the end tone with the app in front through the audio session, which turns music
+ * down for it and back up after (a page's Web Audio cannot). buzz() stands in for the page's
+ * navigator.vibrate, which iOS does not have.
  */
 @objc(RestAlertPlugin)
-public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, NotificationHandlerProtocol {
+public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDelegate {
     public let identifier = "RestAlertPlugin"
     public let jsName = "RestAlert"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "schedule", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "hold", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "cancel", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "hold", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "tone", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "buzz", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setAccent", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "workout", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "endWorkout", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "speak", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "hush", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "voices", returnType: CAPPluginReturnPromise),
     ]
 
-    // @capacitor/local-notifications' handler, which every other notification still goes to.
-    private weak var nextHandler: NotificationHandlerProtocol?
+    static let requestId = "opengym.rest"
+    /// Timed holds that run themselves (lib/auto-holds.js): the alerts after the rest's, each its own
+    /// notification. At most this many, and all of them taken back with the rest's.
+    static let maxCues = 16
+    static let cueIds: [String] = (1...RestAlertPlugin.maxCues).map { "\(RestAlertPlugin.requestId).c\($0)" }
+
+    /** One alert after the first: `dt` seconds after it. */
+    private struct Cue {
+        let dt: TimeInterval
+        let title: String
+    }
+
+    /** The rest waiting to be rung, kept so it can go back in when the app leaves the screen. */
+    private struct Pending {
+        let at: Date
+        let title: String
+        let sound: Bool
+        let tone: String
+        var cues: [Cue] = []
+        /// When this end was set (ms): a watch's change older than it is left alone (PhoneRestAlarm).
+        var since: Double = Date().timeIntervalSince1970 * 1000
+    }
+    private var pending: Pending?
+    /// Last scheduled sound/tone preferences, reused if a Lock Screen tap starts a new rest after pending cleared.
+    private var lastSound = true
+    private var lastTone = "chime"
+    /// Background assertion held while releasing a ducked audio session on backgrounding.
+    private var bgTask: UIBackgroundTaskIdentifier = .invalid
+    /// The tones playing now, by their CueAudioLedger id (an end tone, an own clip, a hype clip).
+    private var players: [Int: AVAudioPlayer] = [:]
+    /// The spoken lines not finished yet, to their CueAudioLedger id.
+    private var lines: [ObjectIdentifier: Int] = [:]
+    /// Which of our sounds play now, and whether the session is held for them.
+    private var ledger = CueAudioLedger()
+    /// Whether a spoken cue is talking, without making the synthesizer just to ask.
+    private var speechMade = false
+    /// Spoken cues (lib/spoken-cues.js): made the first time something is said.
+    private lazy var speech: AVSpeechSynthesizer = {
+        let synth = AVSpeechSynthesizer()
+        synth.delegate = self
+        // Our session (the mixing one above), never one of its own that could stop the music.
+        synth.usesApplicationAudioSession = true
+        speechMade = true
+        return synth
+    }()
 
     override public func load() {
-        RestControl.onEvent = { [weak self] event in
-            DispatchQueue.main.async { self?.notifyListeners("rest", data: event.json, retainUntilConsumed: true) }
-        }
-        // A button pressed while the page was not loaded: hand it over once a listener is there.
-        if let pending = RestControl.takePending() {
-            notifyListeners("rest", data: pending.json, retainUntilConsumed: true)
-        }
-        if let router = bridge?.notificationRouter {
-            nextHandler = router.localNotificationHandler
-            router.localNotificationHandler = self
-        }
+        let nc = NotificationCenter.default
+        nc.addObserver(self, selector: #selector(cameToFront), name: UIApplication.didBecomeActiveNotification, object: nil)
+        nc.addObserver(self, selector: #selector(leftFront), name: UIApplication.didEnterBackgroundNotification, object: nil)
+        // The Live Activity's Skip rest (WorkoutActivity.swift): this rest's alert is not posted later.
+        nc.addObserver(self, selector: #selector(restSkipped(_:)), name: LiveActivityQueue.restSkipped, object: nil)
+        // The Live Activity's Stop auto: the chain's alerts after this one are not rung.
+        nc.addObserver(self, selector: #selector(autoStopped), name: LiveActivityQueue.autoStopped, object: nil)
+        // The Lock Screen's +15 or a set logged there booked the alert itself: that is the newest change of the rest.
+        nc.addObserver(self, selector: #selector(restBooked(_:)), name: LiveActivityQueue.restBooked, object: nil)
+        // The watch's +15, −15, Skip or a set's rest, with the page asleep: this alert moves with it.
+        nc.addObserver(self, selector: #selector(watchRest(_:)), name: WatchLink.eventStored, object: nil)
+        nc.addObserver(self, selector: #selector(audioInterrupted(_:)), name: AVAudioSession.interruptionNotification, object: nil)
+        // Written ahead, off the main thread: the first rest then finds its sound file there.
+        DispatchQueue.global(qos: .utility).async { RestTone.kinds.forEach { _ = RestTone.soundFile($0) } }
+        // An app's session starts as .soloAmbient, which stops the music the moment anything in
+        // the app makes a sound (Discord: "the app pauses my music"). .ambient mixes with it and
+        // keeps to the ring/silent switch; not activated here, only the kind it will be.
+        RestAlertPlugin.mixWithMusic()
     }
 
-    // MARK: - Calls from lib/rest-alert.js
+    /** The app's resting audio session: mixes with other audio, never interrupts it. */
+    static func mixWithMusic() {
+        try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: [])
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
 
     @objc func schedule(_ call: CAPPluginCall) {
-        guard let at = call.getDouble("at") else { return call.reject("at is required") }
-        let endsAt = Date(timeIntervalSince1970: at / 1000)
-        guard endsAt > Date() else { return call.reject("at must be in the future") }
-        let totalSec = max(1, Int(((call.getDouble("totalMs") ?? 0) / 1000).rounded()))
-
-        RestControl.remember(.init(title: call.getString("title") ?? "Rest’s over. Next set!", sound: call.getBool("sound") ?? true))
-        RestControl.book(at: endsAt)
-
-        let session = Self.session(call)
-        let state = RestActivityAttributes.ContentState(
-            workoutStart: session?.start,
-            workoutTitle: session?.title,
-            resting: true,
-            endsAt: endsAt,
-            totalSec: max(totalSec, Int(ceil(endsAt.timeIntervalSinceNow))),
-            leftSec: Int(ceil(endsAt.timeIntervalSinceNow)),
-            paused: false,
-            title: call.getString("countdownTitle") ?? "Rest",
-            detail: call.getString("detail").flatMap { $0.isEmpty ? nil : $0 },
-            accent: call.getInt("accent") ?? Int(bitPattern: 0xFF30D158),
-            ink: call.getInt("ink") ?? Int(bitPattern: 0xFF0C0E12)
+        guard let atMs = call.getDouble("at") else {
+            call.reject("at is required")
+            return
+        }
+        let at = Date(timeIntervalSince1970: atMs / 1000)
+        // Finite and within a day: a rest end of 1e300 or NaN never reaches the notification trigger.
+        guard atMs.isFinite, at > Date(), at.timeIntervalSinceNow < 86_400 else {
+            call.reject("at must be in the future")
+            return
+        }
+        let given: [JSObject] = call.getArray("cues", JSObject.self) ?? []
+        let cues: [Cue] = given.prefix(RestAlertPlugin.maxCues).compactMap { c in
+            let raw = c["dt"]
+            guard let dt = (raw as? Double) ?? (raw as? NSNumber)?.doubleValue ?? (raw as? Int).map(Double.init), dt.isFinite, dt >= 0, dt < 86_400_000,
+                  let title = c["title"] as? String else { return nil }
+            return Cue(dt: dt / 1000, title: title)
+        }
+        let sound = call.getBool("sound") ?? true
+        let tone = RestTone.normalised(call.getString("tone") ?? ((call.getBool("classic") ?? false) ? "classic" : "chime"))
+        let next = Pending(
+            at: at,
+            title: call.getString("title") ?? "Rest’s over. Next set!",
+            sound: sound,
+            tone: tone,
+            cues: cues
         )
-        Task {
-            await Self.show(state, Self.attributes(call))
-            call.resolve()
-        }
-    }
-
-    // The live session's time between rests. A rest already on screen keeps its countdown; only the
-    // session's start, name and colours are brought up to date.
-    @objc func workout(_ call: CAPPluginCall) {
-        guard let session = Self.session(call) else { return call.reject("start is required") }
-        Task {
-            if let activity = RestControl.current {
-                var s = activity.content.state
-                s.workoutStart = session.start
-                s.workoutTitle = session.title
-                s.accent = call.getInt("accent") ?? s.accent
-                s.ink = call.getInt("ink") ?? s.ink
-                await activity.update(ActivityContent(state: s, staleDate: s.resting && !s.paused ? s.endsAt : nil))
-            } else {
-                let now = Date()
-                let state = RestActivityAttributes.ContentState(
-                    workoutStart: session.start, workoutTitle: session.title, resting: false,
-                    endsAt: now, totalSec: 1, leftSec: 0, paused: false, title: "", detail: nil,
-                    accent: call.getInt("accent") ?? Int(bitPattern: 0xFF30D158),
-                    ink: call.getInt("ink") ?? Int(bitPattern: 0xFF0C0E12))
-                await Self.show(state, Self.attributes(call))
+        DispatchQueue.main.async {
+            self.lastSound = sound
+            self.lastTone = tone
+            self.pending = next
+            if UIApplication.shared.applicationState != .active {
+                self.withdraw()
+                self.post()
             }
             call.resolve()
         }
     }
 
-    // The session finished or was thrown away.
-    @objc func endWorkout(_ call: CAPPluginCall) {
-        RestControl.unbook()
-        Task {
-            for activity in Activity<RestActivityAttributes>.activities {
-                await activity.end(nil, dismissalPolicy: .immediate)
-            }
-            call.resolve()
-        }
-    }
-
-    private static func session(_ call: CAPPluginCall) -> (start: Date, title: String?)? {
-        guard let ms = call.getDouble("workoutStart"), ms > 0 else { return nil }
-        let title = call.getString("workoutTitle").flatMap { $0.isEmpty ? nil : $0 }
-        return (Date(timeIntervalSince1970: ms / 1000), title)
-    }
-
-    private static func attributes(_ call: CAPPluginCall) -> RestActivityAttributes {
-        RestActivityAttributes(
-            over: call.getString("overLabel") ?? "Rest’s over. Next set!",
-            pause: call.getString("pause") ?? "Pause",
-            resume: call.getString("resume") ?? "Resume",
-            skip: call.getString("skip") ?? "Skip"
-        )
-    }
-
-    // Paused in the app: the island holds the figure, and the end is no longer booked.
-    @objc func hold(_ call: CAPPluginCall) {
-        let leftSec = max(1, Int(((call.getDouble("leftMs") ?? 1000) / 1000).rounded(.up)))
-        let totalSec = max(leftSec, Int(((call.getDouble("totalMs") ?? 0) / 1000).rounded()))
-        RestControl.unbook()
-        Task {
-            if let activity = RestControl.current, activity.content.state.resting {
-                var s = activity.content.state
-                s.paused = true
-                s.leftSec = leftSec
-                s.totalSec = totalSec
-                await activity.update(ActivityContent(state: s, staleDate: nil))
-            }
-            call.resolve()
-        }
-    }
-
-    // Skip, Dismiss, a new rest replacing this one, "rest off": back to the session's time.
     @objc func cancel(_ call: CAPPluginCall) {
-        RestControl.unbook()
-        Task {
-            if let activity = RestControl.current { await RestControl.endRest(activity) }
+        DispatchQueue.main.async {
+            self.pending = nil
+            self.withdraw()
+            call.resolve()
+        }
+    }
+
+    @objc func hold(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            self.pending = nil
+            self.withdraw()
             call.resolve()
         }
     }
 
     @objc func setAccent(_ call: CAPPluginCall) {
-        Task {
-            if let activity = RestControl.current, let accent = call.getInt("accent") {
-                var s = activity.content.state
-                s.accent = accent
-                s.ink = call.getInt("ink") ?? s.ink
-                await activity.update(ActivityContent(state: s, staleDate: activity.content.staleDate))
+        call.resolve()
+    }
+
+    /**
+     * The page's vibration pattern (on, off, on, … in milliseconds). iOS has one vibration of its
+     * own length and no patterns, so each pulse of 100 ms or more is that vibration at its moment
+     * in the pattern, and a shorter one (a set tick) is a tap of the haptic engine.
+     */
+    @objc func buzz(_ call: CAPPluginCall) {
+        let pattern = (call.getArray("pattern") as? [NSNumber])?.map { $0.doubleValue } ?? [400]
+        DispatchQueue.main.async {
+            var at = 0.0
+            for (i, ms) in pattern.enumerated() {
+                if i % 2 == 0 && ms > 0 {
+                    let long = ms >= 100
+                    DispatchQueue.main.asyncAfter(deadline: .now() + at / 1000) {
+                        if long {
+                            AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
+                        } else {
+                            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                        }
+                    }
+                }
+                at += ms
             }
             call.resolve()
         }
     }
 
-    // One activity at a time: a running one is moved to the new state rather than replaced, so the
-    // island does not collapse and reopen between two sets. A rest arriving without a session keeps
-    // the session already on screen. Live Activities switched off in Settings only lose the island;
-    // the notification is booked either way.
-    private static func show(_ state: RestActivityAttributes.ContentState, _ attributes: RestActivityAttributes) async {
-        var state = state
-        if state.workoutStart == nil, let s = RestControl.current?.content.state {
-            state.workoutStart = s.workoutStart
-            state.workoutTitle = s.workoutTitle
+    @objc func tone(_ call: CAPPluginCall) {
+        let kind = RestTone.normalised(call.getString("kind"))
+        // Settings → "Play even on silent": .playback rings through the switch, and mixing plus
+        // ducking keeps it from stopping the music, which only turns down for the tone.
+        let onSilent = call.getBool("onSilent") ?? false
+        DispatchQueue.global(qos: .userInitiated).async {
+            guard let url = RestTone.soundFile(kind) ?? RestTone.soundFile("chime") else {
+                call.reject("no sound file")
+                return
+            }
+            DispatchQueue.main.async {
+                let p: AVAudioPlayer
+                do { p = try AVAudioPlayer(contentsOf: url) } catch {
+                    call.reject("could not play the tone")
+                    return
+                }
+                // Plays over the user's music and never stops it; the music ducks for it only with
+                // "Play even on silent" (CueAudioLedger).
+                let id = self.beginSound(.tone, onSilent: onSilent)
+                self.players[id] = p
+                p.play()
+                DispatchQueue.main.asyncAfter(deadline: .now() + p.duration + 0.1) {
+                    self.players[id] = nil
+                    self.endSound(id)
+                }
+                call.resolve()
+            }
         }
-        let content = ActivityContent(state: state, staleDate: state.resting ? state.endsAt : nil)
-        if let activity = RestControl.current, activity.attributes == attributes {
-            await activity.update(content)
+    }
+
+    /**
+     * A spoken cue (Settings → Timer alerts → Spoken cues): { text, lang, rate, onSilent, flush }.
+     * The same audio session as the end tone: other audio ducks for the line and never stops,
+     * and comes back up once nothing is left to say. `flush` cuts off what is still being said
+     * (a countdown number).
+     */
+    @objc func speak(_ call: CAPPluginCall) {
+        guard let text = call.getString("text"), !text.isEmpty else {
+            call.reject("nothing to say")
             return
         }
-        for activity in Activity<RestActivityAttributes>.activities {
-            await activity.end(nil, dismissalPolicy: .immediate)
+        let lang = call.getString("lang") ?? ""
+        let rate = Float(call.getDouble("rate") ?? 1)
+        let pitch = Float(call.getDouble("pitch") ?? 1)
+        let voiceId = call.getString("voice") ?? ""
+        let onSilent = call.getBool("onSilent") ?? false
+        let flush = call.getBool("flush") ?? false
+        DispatchQueue.main.async {
+            let utterance = AVSpeechUtterance(string: text)
+            // Settings → Timer alerts → Voice (v1.4.5): the voice picked there, by its identifier;
+            // one that is not on this phone (any more) leaves the language's default.
+            if !voiceId.isEmpty, let picked = AVSpeechSynthesisVoice(identifier: voiceId) {
+                utterance.voice = picked
+            } else if !lang.isEmpty {
+                let base = String(lang.split(separator: "-").first ?? "")
+                if let voice = AVSpeechSynthesisVoice(language: lang) ?? AVSpeechSynthesisVoice(language: base) {
+                    utterance.voice = voice
+                }
+            }
+            let wanted = AVSpeechUtteranceDefaultSpeechRate * max(0.5, min(2, rate))
+            utterance.rate = max(AVSpeechUtteranceMinimumSpeechRate, min(AVSpeechUtteranceMaximumSpeechRate, wanted))
+            utterance.pitchMultiplier = max(0.5, min(2, pitch))
+            // The new line holds the session before the old ones are cut off, so the music stays
+            // down across a flush instead of bouncing up for a moment.
+            let id = self.beginSound(.speech, onSilent: onSilent)
+            self.lines[ObjectIdentifier(utterance)] = id
+            if flush && self.speech.isSpeaking {
+                self.speech.stopSpeaking(at: .immediate)
+            }
+            self.speech.speak(utterance)
+            // The synthesizer now and then never reports a line as done: it lets go by itself.
+            DispatchQueue.main.asyncAfter(deadline: .now() + CueAudioLedger.speechCap(text: text, rate: Double(rate))) {
+                if self.lines.removeValue(forKey: ObjectIdentifier(utterance)) != nil { self.endSound(id) }
+            }
+            call.resolve()
         }
-        guard ActivityAuthorizationInfo().areActivitiesEnabled else {
-            CAPLog.print("⚡️  RestAlert: Live Activities are switched off")
+    }
+
+    // MARK: the audio session (CueAudioCore/CueAudioLedger.swift decides, this applies it)
+
+    /// A sound of ours starts: the session takes the shape every open sound needs together.
+    private func beginSound(_ kind: CueAudioLedger.Kind, onSilent: Bool) -> Int {
+        let (id, step) = ledger.begin(kind, onSilent: onSilent)
+        apply(step)
+        // Whatever happened above, never sound in .soloAmbient (the session iOS starts an app in,
+        // and the one WebKit can leave behind): it stops the music. A .playback shape the ledger
+        // holds is set again, so a sound meant to ring through the silent switch still does;
+        // anything else gets .ambient, which mixes with the music.
+        if AVAudioSession.sharedInstance().category == .soloAmbient {
+            if let shape = ledger.activeShape, shape.category == .playback { apply(.activate(shape)) } else { RestAlertPlugin.mixWithMusic() }
+        }
+        return id
+    }
+
+    private func endSound(_ id: Int) {
+        apply(ledger.end(id))
+    }
+
+    private func apply(_ step: CueSessionStep) {
+        switch step {
+        case .none:
+            return
+        case .activate(let shape):
+            let session = AVAudioSession.sharedInstance()
+            do {
+                try session.setCategory(shape.avCategory, mode: shape.avMode, options: shape.avOptions)
+                try session.setActive(true)
+                ledger.didActivate(shape)
+            } catch {
+                // Played anyway, without the duck. A category that took stays (play() activates
+                // it, so an onSilent cue keeps .playback); one that did not falls back to the
+                // mixing kind, never .soloAmbient. The next cue tries the activation again, and
+                // the session is still let go once nothing sounds (CueAudioLedger.holdsSession).
+                if session.category != shape.avCategory { RestAlertPlugin.mixWithMusic() }
+                ledger.didFailActivation()
+            }
+        case .deactivate(let grace):
+            DispatchQueue.main.asyncAfter(deadline: .now() + grace) { self.letGo(attempt: 0) }
+        }
+    }
+
+    /// Music back up: the session goes inactive with notifyOthersOnDeactivation once nothing of
+    /// ours sounds, retried while the system still calls it busy, then back to the resting kind.
+    private func letGo(attempt: Int) {
+        guard ledger.isIdle, ledger.holdsSession else {
+            endKeepAlive()
             return
         }
         do {
-            let activity = try Activity.request(attributes: attributes, content: content, pushType: nil)
-            #if DEBUG
-            CAPLog.print("⚡️  RestAlert: started \(activity.id) resting=\(state.resting) workout=\(state.workoutStart != nil)")
-            #endif
+            try AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
         } catch {
-            CAPLog.print("⚡️  RestAlert: Live Activity not started: \(error)")
+            if let wait = CueAudioLedger.retryDelay(attempt: attempt) {
+                keepAlive()
+                DispatchQueue.main.asyncAfter(deadline: .now() + wait) { self.letGo(attempt: attempt + 1) }
+                return
+            }
+        }
+        ledger.didDeactivate()
+        RestAlertPlugin.mixWithMusic()
+        endKeepAlive()
+    }
+
+    private func keepAlive() {
+        guard bgTask == .invalid else { return }
+        bgTask = UIApplication.shared.beginBackgroundTask(withName: "RestAlertAudioRelease") { [weak self] in
+            self?.endKeepAlive()
         }
     }
 
-    // MARK: - Notifications
-
-    // With the app in front the page plays the end itself (useUI runRest); a banner on top of it
-    // would announce the same thing twice.
-    public func willPresent(notification: UNNotification) -> UNNotificationPresentationOptions {
-        if notification.request.identifier == RestControl.notificationId { return [] }
-        return nextHandler?.willPresent(notification: notification) ?? []
+    private func endKeepAlive() {
+        guard bgTask != .invalid else { return }
+        let id = bgTask
+        bgTask = .invalid
+        UIApplication.shared.endBackgroundTask(id)
     }
 
-    public func didReceive(response: UNNotificationResponse) {
-        if response.notification.request.identifier == RestControl.notificationId { return }
-        nextHandler?.didReceive(response: response)
+    /// A call or Siri took the audio: nothing of ours plays now, and the next cue starts afresh.
+    @objc private func audioInterrupted(_ note: Notification) {
+        guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+              AVAudioSession.InterruptionType(rawValue: raw) == .began else { return }
+        DispatchQueue.main.async {
+            self.players.values.forEach { $0.stop() }
+            self.players = [:]
+            self.lines = [:]
+            self.ledger.reset()
+            self.endKeepAlive()
+        }
+    }
+
+    /// The phone's voices for Settings → Timer alerts → Voice: { voices: [{ id, name, lang, online, quality }] }.
+    /// Every voice here is on the phone, so none needs the internet. Personal Voice is left out:
+    /// it needs its own permission, and a voice made of someone's own recordings stays theirs.
+    @objc func voices(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            var out: [[String: Any]] = []
+            for v in AVSpeechSynthesisVoice.speechVoices() {
+                if #available(iOS 17.0, *), v.voiceTraits.contains(.isPersonalVoice) { continue }
+                var quality = v.quality == .enhanced ? "enhanced" : "default"
+                if #available(iOS 16.0, *), v.quality == .premium { quality = "premium" }
+                out.append(["id": v.identifier, "name": v.name, "lang": v.language, "online": false, "quality": quality])
+            }
+            call.resolve(["voices": out])
+        }
+    }
+
+    @objc func hush(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            if self.speechMade { self.speech.stopSpeaking(at: .immediate) }
+            // didCancel lets go of each line; anything it missed goes here.
+            self.lines = [:]
+            self.apply(self.ledger.endAll(.speech))
+            call.resolve()
+        }
+    }
+
+    public func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        lineEnded(utterance)
+    }
+
+    public func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+        lineEnded(utterance)
+    }
+
+    /// One line done or cut off; the music comes back up once the last sound of ours ended.
+    private func lineEnded(_ utterance: AVSpeechUtterance) {
+        DispatchQueue.main.async {
+            if let id = self.lines.removeValue(forKey: ObjectIdentifier(utterance)) { self.endSound(id) }
+        }
+    }
+
+    @objc private func cameToFront() {
+        withdraw()
+    }
+
+    @objc private func leftFront() {
+        post()
+        // The app is about to be suspended and cannot play on: hand the music its full volume back
+        // now rather than whenever iOS gets round to it.
+        players.values.forEach { $0.stop() }
+        players = [:]
+        lines = [:]
+        if speechMade { speech.stopSpeaking(at: .immediate) }
+        _ = ledger.endAll()
+        if ledger.isIdle && ledger.holdsSession {
+            keepAlive()
+            letGo(attempt: 0)
+        }
+    }
+
+    /// Skip rest on the Lock Screen. Before a hold that starts by itself, the chain goes on from
+    /// now: its count-in rings at once and the alerts after it move up by the time skipped.
+    /// When `clear` is set (a set logged with no rest after it, or workout finished), drop all pending alerts.
+    @objc private func restSkipped(_ note: Notification) {
+        let clear = (note.userInfo?["clear"] as? Bool) ?? false
+        DispatchQueue.main.async {
+            if clear {
+                self.pending = nil
+                self.withdraw()
+                return
+            }
+            guard var p = self.pending, !p.cues.isEmpty else {
+                self.pending = nil
+                return
+            }
+            p = Pending(at: Date().addingTimeInterval(1), title: p.title, sound: p.sound, tone: p.tone, cues: p.cues)
+            self.pending = p
+            self.withdraw()
+            if UIApplication.shared.applicationState != .active { self.post() }
+        }
+    }
+
+    /// The Lock Screen booked the rest's alert (already posted): the end and the ordering mark follow it.
+    @objc private func restBooked(_ note: Notification) {
+        guard let end = note.userInfo?["end"] as? Double, end.isFinite else { return }
+        // When it was booked, not when this block runs: a watch change stored in between still counts.
+        let at = (note.userInfo?["at"] as? Double) ?? Date().timeIntervalSince1970 * 1000
+        let sameRest = (note.userInfo?["sameRest"] as? Bool) ?? true
+        let title = note.userInfo?["title"] as? String
+        DispatchQueue.main.async {
+            let newAt = Date(timeIntervalSince1970: end / 1000)
+            if sameRest, let p = self.pending {
+                self.pending = Pending(at: newAt, title: p.title, sound: p.sound, tone: p.tone, cues: p.cues, since: at)
+            } else {
+                let sound = self.pending?.sound ?? self.lastSound
+                let tone = self.pending?.tone ?? self.lastTone
+                self.pending = Pending(at: newAt, title: title ?? "Rest’s over. Next set!", sound: sound, tone: tone, cues: [], since: at)
+            }
+            self.withdraw()
+            if UIApplication.shared.applicationState != .active { self.post() }
+        }
+    }
+
+    /// Stop auto on the Lock Screen: the alert booked now stays (a hold running still ends), the
+    /// chain's alerts after it go. Only those go, never the rest's own id: a set logged during a hold
+    /// has just booked the next rest's alarm under it (tick), and this block runs after that.
+    @objc private func autoStopped() {
+        DispatchQueue.main.async {
+            guard var p = self.pending else { return }
+            p.cues = []
+            self.pending = p
+            self.withdraw(RestAlertPlugin.cueIds)
+        }
+    }
+
+    /// The rest changed on the watch while the page sleeps (the phone locked in a pocket): the alert
+    /// rings when the watch's rest ends, or not at all after a Skip there, instead of at the old end.
+    /// The page books its own again when it wakes and applies the same event. In front, the page does it.
+    @objc private func watchRest(_ note: Notification) {
+        guard let ev = note.userInfo?["event"] as? [String: Any] else { return }
+        DispatchQueue.main.async {
+            guard UIApplication.shared.applicationState != .active, let p = self.pending else { return }
+            let wid = UserDefaults.standard.string(forKey: WatchBridgePlugin.idleWidKey)
+            guard let c = PhoneRestAlarm.change(ev, wid: wid, since: p.since, now: Date().timeIntervalSince1970 * 1000) else { return }
+            self.withdraw()
+            if c.sameRest, let over = c.over {
+                // The watch's end passed already (an event that came late): the chain keeps its phases from it, and only what is still ahead rings.
+                self.pending = Pending(at: Date(timeIntervalSince1970: over / 1000), title: p.title, sound: p.sound, tone: p.tone, cues: p.cues, since: c.at)
+                self.post()
+            } else if c.sameRest, let end = c.end {
+                self.pending = Pending(at: Date(timeIntervalSince1970: end / 1000), title: p.title, sound: p.sound, tone: p.tone, cues: p.cues, since: c.at)
+                self.post()
+            } else if c.sameRest, !p.cues.isEmpty {
+                // Skip before a hold that starts by itself: its count-in now, the chain after it (as restSkipped).
+                self.pending = Pending(at: Date().addingTimeInterval(1), title: p.title, sound: p.sound, tone: p.tone, cues: p.cues, since: c.at)
+                self.post()
+            } else {
+                // A Skip, or a set ticked at the wrist: that set's new rest is the page's to book when it wakes, named for the next set.
+                self.pending = nil
+            }
+            if #available(iOS 17.0, *), let wid = wid { Task { await LiveActivityTick.followWatchRest(wid: wid, end: c.end) } }
+        }
+    }
+
+    private func post() {
+        guard let p = pending else { return }
+        // The rest's own alert, then each of the chain's at its time after it (the ones still ahead).
+        let alerts: [(String, Date, String)] = [(RestAlertPlugin.requestId, p.at, p.title)]
+            + p.cues.enumerated().map { (RestAlertPlugin.cueIds[$0.offset], p.at.addingTimeInterval($0.element.dt), $0.element.title) }
+        for (id, at, title) in alerts where at > Date() {
+            let content = UNMutableNotificationContent()
+            content.title = title
+            if p.sound {
+                // A sound of one's own whose file is not on this phone yet rings the chime.
+                let tone = RestTone.soundFile(p.tone) != nil ? p.tone : "chime"
+                content.sound = RestTone.soundFile(tone) != nil
+                    ? UNNotificationSound(named: UNNotificationSoundName(RestTone.soundName(tone)))
+                    : .default
+            }
+            if #available(iOS 15.0, *) { content.interruptionLevel = .active }
+            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: SafeNum.interval(at.timeIntervalSinceNow), repeats: false)
+            UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+        }
+    }
+
+    private func withdraw(_ ids: [String] = [RestAlertPlugin.requestId] + RestAlertPlugin.cueIds) {
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: ids)
+        center.removeDeliveredNotifications(withIdentifiers: ids)
+    }
+}
+
+
+/// CueSessionShape (CueAudioCore) in AVAudioSession's terms.
+extension CueSessionShape {
+    var avCategory: AVAudioSession.Category { category == .playback ? .playback : .ambient }
+    var avMode: AVAudioSession.Mode { mode == .voicePrompt ? .voicePrompt : .default }
+    var avOptions: AVAudioSession.CategoryOptions {
+        var o: AVAudioSession.CategoryOptions = []
+        if mixWithOthers { o.insert(.mixWithOthers) }
+        if duckOthers { o.insert(.duckOthers) }
+        return o
     }
 }

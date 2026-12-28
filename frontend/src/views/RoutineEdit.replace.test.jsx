@@ -17,7 +17,7 @@ vi.mock('../components/BodyMap.jsx', () => ({ default: () => null }))
 import RoutineEdit from './RoutineEdit.jsx'
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { EXIDX } from '../lib/exercises.js'
+import { EXIDX } from '../lib/exercises.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const clone = value => JSON.parse(JSON.stringify(value))
@@ -39,7 +39,7 @@ function mount(workouts = [], routines = []) {
 const slots = () => useStore.getState().S.routines[0].ex
 // Tap the first row, then Replace on its settings sheet: the picker it opens is returned.
 function openReplace() {
-  act(() => host.querySelector('[data-routine-row] .item').click())
+  act(() => host.querySelector('[data-routine-row] .item .tap-main').click())
   const onReplace = sheets.exConfigSheet.mock.calls[0][6]
   expect(onReplace).toBeTypeOf('function')
   act(() => onReplace())
@@ -131,5 +131,30 @@ describe('RoutineEdit — Replace exercise', () => {
     act(() => onPick(EXIDX[DB_BENCH], true))
     expect(slots().map(e => e.id)).toEqual([ROW, BENCH])
     expect(useUI.getState().toastMsg).toBe('')
+  })
+
+  it('keeps circuit settings, group name, and round rest when replacing via the settings sheet', () => {
+    const circuit = { mode: 'emom', min: 10 }
+    const circuitSlot = { ...benchSlot, sg: 'c1', sgName: 'Upper EMOM', sgRest: 75, sgCircuit: circuit }
+    mount()
+    act(() => useStore.getState().update(s => { s.routines[0].ex = [clone(circuitSlot)] }))
+    const onPick = openReplace()
+    act(() => onPick(EXIDX[DB_BENCH], false))
+    const onSave = sheets.exConfigSheet.mock.calls[1][2]
+    act(() => onSave({ sets: 3, mode: 'reps', reps: 8, weight: 30 }))
+    expect(slots()[0]).toEqual({
+      id: DB_BENCH, sg: 'c1', sgName: 'Upper EMOM', sgRest: 75, sgCircuit: circuit,
+      sets: 3, mode: 'reps', reps: 8, weight: 30,
+    })
+  })
+
+  it('cleans up an orphaned superset tag when replacing', () => {
+    mount()
+    act(() => useStore.getState().update(s => { s.routines[0].ex = [clone(benchSlot)] }))
+    const onPick = openReplace()
+    act(() => onPick(EXIDX[DB_BENCH], false))
+    const onSave = sheets.exConfigSheet.mock.calls[1][2]
+    act(() => onSave({ sets: 3, mode: 'reps', reps: 8, weight: 30 }))
+    expect(slots()[0]).toEqual({ id: DB_BENCH, sets: 3, mode: 'reps', reps: 8, weight: 30 })
   })
 })

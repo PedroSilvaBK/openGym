@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import {
-  rirOf, toScale, displayScale, avgRir, effortSummary, hasEffort, effortWeeks,
+  rirOf, toScale, displayScale, avgRir, effortSummary, hasEffort, hasEstimableEffort, effortWeeks,
   effortHistogram, isHardSet, HARD_RIR, MIN_RATED,
   effortColor, EFFORT_BANDS, EFFORT_PRESETS
-} from './effort.js'
-import { isoOf } from './format.js'
-import { anchorsByWorkout, resolveSetRir } from './recovery.js'
+} from './effort.ts'
+import { isoOf } from './format.ts'
+import { anchorsByWorkout, resolveSetRir } from './recovery.ts'
 
 const daysAgo = n => { const d = new Date(); d.setDate(d.getDate() - n); return d }
 // One workout on a day, with the sets given. Everything here is a finished set unless a set
@@ -141,6 +141,27 @@ describe('hasEffort', () => {
 
   it('ignores sets that were never finished', () => {
     expect(hasEffort(S(W(2, [{ rir: 2, done: false }])))).toBe(false)
+  })
+})
+
+// Imports (Jefit, Hevy) carry loads and reps but no ratings; the estimated-effort card shows up
+// for them only when at least one set could be estimated at all.
+describe('hasEstimableEffort', () => {
+  it('needs one finished set with a load and 1 to 12 reps', () => {
+    expect(hasEstimableEffort(S(W(2, [{}])))).toBe(true)
+    expect(hasEstimableEffort(S(W(2, [{ r: 12 }])))).toBe(true)
+    expect(hasEstimableEffort(S(W(2, [{ r: 13 }, { r: 0 }, { w: 0 }, { w: null }])))).toBe(false)
+    expect(hasEstimableEffort({ workouts: [] })).toBe(false)
+    expect(hasEstimableEffort({})).toBe(false)
+  })
+  it('skips unfinished sets and warm-ups', () => {
+    expect(hasEstimableEffort(S(W(2, [{ done: false }])))).toBe(false)
+    expect(hasEstimableEffort(S(W(2, [{ warmup: true }, { phase: 'warmup' }])))).toBe(false)
+  })
+  it('skips assisted exercises, where a bigger number on the stack means less effort', () => {
+    const w = W(2, [{}])
+    w.entries[0].id = '0017' // assisted pull-up, leverage machine
+    expect(hasEstimableEffort(S(w))).toBe(false)
   })
 })
 
@@ -308,5 +329,33 @@ describe('estimated fallback resolver', () => {
     const hist = effortHistogram(st, 0, resolve)
     expect(hist[0].n).toBe(5)
     expect(hist.slice(1).every(b => b.n === 0)).toBe(true)
+  })
+})
+
+describe('readsRatingsOnly (Stats → Effort, 2026-11-24)', () => {
+  const w = (sets, ago = 1) => ({ d: '2026-11-20', start: Date.now() - ago * 86400000, entries: [{ id: '0025', sets }] })
+  const s = (x = {}) => ({ w: 80, r: 5, done: true, ...x })
+  it('enough real ratings, and a fair share of the sets: the ratings alone', async () => {
+    const { readsRatingsOnly } = await import('./effort.ts')
+    expect(readsRatingsOnly({ workouts: [w([s({ rir: 2 }), s({ rir: 2 }), s({ rir: 1 }), s({ rpe: 8 }), s({ rir: 3 }), s(), s()])] }, 90)).toBe(true)
+  })
+  it('too few, or too small a share, or only failure ticks: the estimate stands in', async () => {
+    const { readsRatingsOnly } = await import('./effort.ts')
+    expect(readsRatingsOnly({ workouts: [w([s({ rir: 2 }), s({ rir: 2 }), s()])] }, 90)).toBe(false)
+    expect(readsRatingsOnly({ workouts: [w([...Array(5)].map(() => s({ rir: 1 })).concat([...Array(30)].map(() => s())))] }, 90)).toBe(false)
+    expect(readsRatingsOnly({ workouts: [w([...Array(8)].map(() => s({ failure: true })))] }, 90)).toBe(false)
+  })
+  it('a rating on one side of a one-arm set counts, cardio and warm-ups do not dilute', async () => {
+    const { readsRatingsOnly } = await import('./effort.ts')
+    const side = { w: 10, r: 16, done: true, sides: { L: { w: 10, r: 8, done: true, rir: 2 }, R: { w: 10, r: 8, done: true } } }
+    const run = { sec: 1800, speed: 10, done: true, mode: 'cardio' }
+    const warm = s({ phase: 'warmup' })
+    expect(readsRatingsOnly({ workouts: [w([side, side, side, side, side, warm, warm, warm])] }, 90)).toBe(true)
+    expect(readsRatingsOnly({ workouts: [{ ...w([side, side, side, side, side]), entries: [{ id: '0294', sets: [side, side, side, side, side] }, { id: '2197', target: { mode: 'cardio' }, sets: [run, run, run, run, run, run, run, run, run, run, run, run, run, run, run, run] }] }] }, 90)).toBe(true)
+  })
+  it('outside the window does not count', async () => {
+    const { readsRatingsOnly } = await import('./effort.ts')
+    expect(readsRatingsOnly({ workouts: [w([...Array(6)].map(() => s({ rir: 2 })), 200)] }, 90)).toBe(false)
+    expect(readsRatingsOnly({ workouts: [w([...Array(6)].map(() => s({ rir: 2 })), 200)] }, 0)).toBe(true)
   })
 })

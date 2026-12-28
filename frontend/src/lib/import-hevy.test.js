@@ -1,9 +1,9 @@
 import { describe, expect, it, vi, afterEach } from 'vitest'
 import {
   matchHevyTemplate, buildHevyExerciseMap, parseHevyWorkouts, parseHevyBodyweight,
-  parseHevyRoutines, mergeHevyRoutines, localWhen, importHevyData, HevyApiError, HEVY_ID_MAP,
+  parseHevyRoutines, mergeHevyRoutines, localWhen, importHevyData, HevyApiError, HEVY_ID_MAP, hevySummaryCounts,
 } from './import-hevy.js'
-import { EXIDX } from './exercises.js'
+import { EXIDX } from './exercises.ts'
 import { mergeImport } from './import-csv.js'
 
 const TEMPLATES = [
@@ -74,11 +74,14 @@ describe('HEVY_ID_MAP', () => {
     B5D3A742: '0410', // Bulgarian Split Squat (Dumbbell)
     '914F3A96': '0327', // Chest Supported Incline Row (Dumbbell)
     '98237BA2': '0826', // Knee Raise Parallel Bars
-    '4E5257DE': '2616', // Lat Pulldown - Close Grip (Cable)
-    C315DC2A: '0602', // Rear Delt Reverse Fly (Cable)
+    '4E5257DE': '6392', // Lat Pulldown - Close Grip (Cable)
+    C315DC2A: '0225', // Rear Delt Reverse Fly (Cable): its artwork is 0225, 0602's a lever machine
+    '3D1CDC75': '2950', // Belt Squat (Machine): its artwork, an exercise added to the catalogue after the map
+    E3EDA509: '0715', // Side Plank: its artwork, not the hip adduction its title matched
+    CC35A01F: '1875', // Squat (Machine): a plate-loaded lever squat, as its artwork, not the barbell squat
     FFDA283B: '0381', // Reverse Lunge (Dumbbell)
     '8BAB2735': '0318', // Seated Incline Curl (Dumbbell)
-    '9237BAD1': '0603', // Seated Shoulder Press (Machine)
+    '9237BAD1': '1454', // Seated Shoulder Press (Machine): its artwork is 1454, 0603's a landmine press
     B05C2C29: '0605', // Single Leg Standing Calf Raise (Machine)
     '3303376C': '2141', // Elliptical Trainer
     '99D5F10E': '0857', // Ab Wheel
@@ -91,7 +94,7 @@ describe('HEVY_ID_MAP', () => {
   }
 
   it('leaves catalogue gaps unmapped (import as custom)', () => {
-    for (const id of ['68CE0B9B', '0222DB42', 'D1CD146F']) {
+    for (const id of ['E23F1F2B', '6D54A050', '911A58D3']) {
       expect(HEVY_ID_MAP[id]).toBeUndefined()
       expect(matchHevyTemplate({ id, title: 'whatever' })).toBeNull()
     }
@@ -117,7 +120,7 @@ describe('parseHevyWorkouts', () => {
     expect(elliptical).toBeTruthy()
     expect(elliptical.sets[0]).toMatchObject({ min: 3, done: true })
 
-    const pulldown = entries.find(e => e.id === '2616')
+    const pulldown = entries.find(e => e.id === '6392')
     expect(pulldown).toBeTruthy()
     expect(pulldown.sets[0]).toMatchObject({ w: 25, r: 15, phase: 'warmup' })
     expect(pulldown.sets[1]).toMatchObject({ w: 52, r: 15, rpe: 8 })
@@ -135,9 +138,15 @@ describe('parseHevyWorkouts', () => {
     expect(parsed.unmatchedNames).toContain('My Invented Landmine Twist')
   })
 
+  it('keeps a weight to the hundredth: 20.41 kg is 45 lb', () => {
+    const w = { ...WORKOUT, exercises: [{ ...WORKOUT.exercises[1], sets: [{ ...WORKOUT.exercises[1].sets[1], weight_kg: 20.41 }] }] }
+    expect(parseHevyWorkouts([w], TEMPLATES, { unit: 'kg' }).workouts[0].entries[0].sets[0].w).toBe(20.41)
+    expect(parseHevyWorkouts([w], TEMPLATES, { unit: 'lb' }).workouts[0].entries[0].sets[0].w).toBe(45)
+  })
+
   it('converts kg weights into a lb profile', () => {
     const parsed = parseHevyWorkouts([WORKOUT], TEMPLATES, { unit: 'lb' })
-    const pulldown = parsed.workouts[0].entries.find(e => e.id === '2616')
+    const pulldown = parsed.workouts[0].entries.find(e => e.id === '6392')
     expect(pulldown.sets.find(s => s.r === 15 && !s.phase).w).toBeCloseTo(114.6, 0)
     expect(parsed.converted).toBe(true)
   })
@@ -161,6 +170,46 @@ describe('parseHevyWorkouts', () => {
     expect(mergeImport(S, parsed).added).toBe(0)
     expect(S.workouts).toHaveLength(2)
   })
+
+  it('imports non-cardio duration sets as timed holds with weight, while keeping cardio as cardio', () => {
+    const templates = [
+      ...TEMPLATES,
+      { id: 'E3EDA509', title: 'Side Plank', type: 'duration', primary_muscle_group: 'abdominals' },
+      { id: 'PLANKW01', title: 'Weighted Plank', type: 'weight_duration', primary_muscle_group: 'abdominals' },
+      { id: 'JUMPROPE', title: 'Jump Rope', type: 'duration', primary_muscle_group: 'cardio' },
+    ]
+    const w = {
+      id: 'w-holds',
+      title: 'Core & Cardio',
+      start_time: '2026-08-26T10:00:00+00:00',
+      end_time: '2026-08-26T10:40:00+00:00',
+      exercises: [
+        {
+          exercise_template_id: 'E3EDA509',
+          title: 'Side Plank',
+          sets: [{ type: 'normal', weight_kg: null, reps: null, distance_meters: null, duration_seconds: 45, rpe: null }],
+        },
+        {
+          exercise_template_id: 'PLANKW01',
+          title: 'Weighted Plank',
+          sets: [{ type: 'normal', weight_kg: 20, reps: null, distance_meters: null, duration_seconds: 60, rpe: null }],
+        },
+        {
+          exercise_template_id: 'JUMPROPE',
+          title: 'Jump Rope',
+          sets: [{ type: 'normal', weight_kg: null, reps: null, distance_meters: null, duration_seconds: 180, rpe: null }],
+        },
+      ],
+    }
+    const kg = parseHevyWorkouts([w], templates, { unit: 'kg' }).workouts[0]
+    expect(kg.entries[0].sets[0]).toEqual({ sec: 45, w: 0, done: true })
+    expect(kg.entries[1].sets[0]).toEqual({ sec: 60, w: 20, done: true })
+    expect(kg.entries[1].topW).toBe(20)
+    expect(kg.entries[2].sets[0]).toEqual({ min: 3, speed: 0, done: true })
+
+    const lb = parseHevyWorkouts([w], templates, { unit: 'lb' }).workouts[0]
+    expect(lb.entries[1].sets[0]).toEqual({ sec: 60, w: 44.09, done: true })
+  })
 })
 
 describe('parseHevyBodyweight', () => {
@@ -169,6 +218,12 @@ describe('parseHevyBodyweight', () => {
       { id: 1, date: '2026-08-23', weight_kg: 83.2, created_at: '2026-08-23T18:22:48.070Z' },
     ], { unit: 'kg' })
     expect(parsed.bodyweight).toEqual([{ d: '2026-08-23', w: 83.2, t: expect.any(Number) }])
+  })
+
+  it('keeps the hundredth, in either unit', () => {
+    const m = [{ id: 1, date: '2026-08-23', weight_kg: 83.25, created_at: '2026-08-23T18:22:48.070Z' }]
+    expect(parseHevyBodyweight(m, { unit: 'kg' }).bodyweight[0].w).toBe(83.25)
+    expect(parseHevyBodyweight(m, { unit: 'lb' }).bodyweight[0].w).toBe(183.53)
   })
 })
 
@@ -272,11 +327,20 @@ describe('parseHevyRoutines', () => {
     const [cardio, pull, row] = parsed.routines[0].ex
     expect(cardio.id).toBe('2141')
     expect(cardio).toMatchObject({ sets: 1, min: 3 })
-    expect(pull.id).toBe('2616')
+    expect(pull.id).toBe('6392')
     expect(pull).toMatchObject({ sets: 3, reps: 15, weight: 52, warmupSets: 1 })
     expect(row.id).toBe('0327')
     expect(pull.sg).toBeTruthy()
     expect(pull.sg).toBe(row.sg)
+  })
+
+  // D#876: a long Hevy note (form cues, a whole warm-up) came over cut at 280 characters.
+  it('keeps a long exercise note whole', () => {
+    const long = 'Keep the elbows tucked and squeeze at the top. '.repeat(20).trim()
+    expect(long.length).toBeGreaterThan(900)
+    const routine = { ...ROUTINE, exercises: ROUTINE.exercises.map((e, i) => (i === 1 ? { ...e, notes: long } : e)) }
+    const parsed = parseHevyRoutines([routine], TEMPLATES, { unit: 'kg' })
+    expect(parsed.routines[0].ex[1].note).toBe(long)
   })
 
   it('mergeHevyRoutines replaces a routine it imported before instead of duplicating it', () => {
@@ -305,7 +369,7 @@ describe('buildHevyExerciseMap', () => {
   it('indexes every template id from the static map', () => {
     const map = buildHevyExerciseMap(TEMPLATES)
     expect(map.get('3303376C')).toBe('2141')
-    expect(map.get('4E5257DE')).toBe('2616')
+    expect(map.get('4E5257DE')).toBe('6392')
     expect(map.get('DEADBEEF')).toBeNull()
     expect(map.size).toBe(TEMPLATES.length)
   })
@@ -318,5 +382,24 @@ describe('parseHevyWorkouts past midnight', () => {
     const [w] = parseHevyWorkouts([late], TEMPLATES, { unit: 'kg' }).workouts
     expect(w.d).toBe('2026-09-06')
     expect((w.end - w.start) / 60000).toBe(50)
+  })
+})
+
+describe('hevySummaryCounts', () => {
+  // One library exercise and one custom one, in both a workout and a routine.
+  const exercises = [
+    { title: 'Lat Pulldown - Close Grip (Cable)', exercise_template_id: '4E5257DE', superset_id: null, sets: [{ type: 'normal', weight_kg: 50, reps: 10 }] },
+    { title: 'Lying Neck Rotation', exercise_template_id: 'my-own-template', superset_id: null, sets: [{ type: 'normal', weight_kg: 2, reps: 15 }] },
+  ]
+  const workout = { id: 'w1', title: 'Neck', start_time: '2026-01-12T10:00:00Z', end_time: '2026-01-12T11:00:00Z', exercises }
+  const routine = { id: 'r1', title: 'Neck', exercises }
+
+  it('counts an exercise in both the workouts and the routines once, from the parts switched on', () => {
+    const w = parseHevyWorkouts([workout], TEMPLATES, { unit: 'kg' })
+    const r = parseHevyRoutines([routine], TEMPLATES, { unit: 'kg' })
+    expect([w.matched + r.matched, w.created + r.created]).toEqual([2, 2])   // the sums count each twice
+    expect(hevySummaryCounts(w, r)).toEqual({ matched: 1, created: 1 })
+    expect(hevySummaryCounts(w, r, { workouts: false })).toEqual({ matched: 1, created: 1 })
+    expect(hevySummaryCounts(w, r, { workouts: false, routines: false })).toEqual({ matched: 0, created: 0 })
   })
 })

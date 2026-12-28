@@ -1,4 +1,4 @@
-// Training data from the Apple Watch (frontend/ios/App/Watch/SensorRecorder.swift, ml/README.md):
+// Training data from the Apple Watch (frontend/ios/App/Watch/MotionRecorder.swift, ml/README.md):
 // a workout's motion at 100 Hz (`<name>.motion`) and its manifest of labels (`<name>.json`),
 // uploaded by the paired phone and kept per profile under DATA_DIR/recordings/<uid>/.
 //
@@ -11,14 +11,21 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { atomicWrite, syncDir, syncFile } from './durable.js';
 
-// What SensorRecorder names its files: opengym-YYYYMMDD-HHMMSS.
+// What MotionRecorder names its files: opengym-YYYYMMDD-HHMMSS.
 export const NAME_RE = /^opengym-\d{8}-\d{6}$/;
 export const CHUNK_BYTES = 4 * 1024 * 1024;
 const MB = 1024 * 1024;
 
 export class RecordingError extends Error {
-  constructor(status, code, extra = {}) { super(code); this.status = status; this.code = code; this.extra = extra; }
+  constructor(status, code, extra = {}, headers = undefined) {
+    super(code);
+    this.status = status;
+    this.code = code;
+    this.extra = extra;
+    this.headers = headers;
+  }
 }
 
 export function recordingLimits(env = process.env) {
@@ -46,7 +53,7 @@ export function readChunk(req, max = CHUNK_BYTES) {
       chunks.push(d);
     });
     req.on('end', () => { if (!over) resolve(Buffer.concat(chunks)); });
-    req.on('error', reject);
+    req.on('error', e => reject(Object.assign(e, { clientGone: true })));
   });
 }
 
@@ -112,11 +119,12 @@ export function createRecordingStore({ dir, limits }) {
       fs.rmSync(tmp, { force: true });
       throw new RecordingError(422, 'hash-mismatch');
     }
+    // On disk before the answer: the phone deletes its copy on it.
+    syncFile(tmp);
     fs.renameSync(tmp, path.join(userDir(uid), name + '.motion'));
+    syncDir(userDir(uid));
     // The manifest last: its presence is what makes the recording count (list, exists).
-    const part = final + '.part';
-    fs.writeFileSync(part, text);
-    fs.renameSync(part, final);
+    atomicWrite(final, text);
     return entry(uid, name);
   }
 
@@ -174,5 +182,5 @@ export function createRecordingStore({ dir, limits }) {
     return removed;
   }
 
-  return { append, finish, list, file, remove, removeUser, cleanPartial, usedBytes };
+  return { append, finish, list, file, remove, removeUser, cleanPartial };
 }

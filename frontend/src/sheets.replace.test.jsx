@@ -4,7 +4,7 @@
 import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
-import { EXIDX } from './lib/exercises.js'
+import { EXIDX } from './lib/exercises.ts'
 import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { exConfigSheet, exercisePicker } from './sheets.jsx'
@@ -62,5 +62,17 @@ describe('Replace exercise', () => {
     expect(renderTop().querySelector('h3').textContent).toBe('Replace exercise')
     exercisePicker(vi.fn())
     expect(renderTop().querySelector('h3').textContent).toBe('Add exercise')
+  })
+
+  it('renders the swap icon when replacing and the plus icon when adding (#561)', () => {
+    exercisePicker(vi.fn(), { title: 'Replace exercise', like: '0025' })
+    const hostReplace = renderTop()
+    const replaceIcon = hostReplace.querySelector('.list .item .iconbtn.chev svg')
+    expect(replaceIcon?.getAttribute('data-icon')).toBe('swap')
+
+    exercisePicker(vi.fn())
+    const hostAdd = renderTop()
+    const addIcon = hostAdd.querySelector('.list .item .iconbtn.chev svg')
+    expect(addIcon?.getAttribute('data-icon')).toBe('plus')
   })
 })

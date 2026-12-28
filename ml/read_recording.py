@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read an openGym Apple Watch recording (frontend/ios/App/Watch/SensorRecorder.swift).
+"""Read an openGym Apple Watch recording (frontend/ios/App/Watch/MotionRecorder.swift).
 
 Each workout is two files with the same name:
   <name>.motion  rows of 14 little-endian float32, no header (columns in the manifest)
@@ -53,14 +53,21 @@ def _pair_sets(events: list) -> list:
             sets.append({
                 "exercise": ev.get("exercise"), "exId": ev.get("exId"), "set": ev.get("set"),
                 "sets": ev.get("sets"), "mode": ev.get("mode"), "reps": ev.get("reps"), "w": ev.get("w"),
-                "warmup": ev.get("warmup"), "side": ev.get("side") or None,
+                "sec": ev.get("sec"), "warmup": ev.get("warmup"), "side": ev.get("side") or None,
                 "start_t": start["t"] if start else None, "end_t": ev["t"],
                 # The same value the phone stores on the logged set (set.at): joins this label to
-                # the reps and weight actually logged, from an openGym backup export.
+                # that set in an openGym backup export.
                 "at": ev.get("at"),
             })
             open_start = None
     return sets
+
+
+def _logged(s: dict) -> str:
+    """What was logged on the set: "8 × 60", or the seconds of a hold."""
+    if s["sec"] is not None:
+        return f"{s['sec']:g} s"
+    return " × ".join(f"{v:g}" for v in (s["reps"], s["w"]) if v is not None)
 
 
 def load(manifest_path) -> Recording:
@@ -86,7 +93,7 @@ def main(paths) -> None:
         for s in rec.sets:
             span = f"{s['start_t']:7.1f}–{s['end_t']:7.1f}s" if s["start_t"] is not None else f"      ?–{s['end_t']:7.1f}s"
             print(f"  {span}  {s['exercise']} set {s['set']}/{s['sets']}"
-                  f"{' warm-up' if s['warmup'] else ''}  target {s['reps']:g} × {s['w']:g}")
+                  f"{' warm-up' if s['warmup'] else ''}  {_logged(s)}")
 
 
 if __name__ == "__main__":

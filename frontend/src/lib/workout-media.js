@@ -18,8 +18,8 @@
 // from two devices, an imported backup) stays on the record for the version or the removal that
 // can. The cap only decides what shows and whether Add still has room.
 import { normalizeMediaRef, workoutMediaOf, WORKOUT_MEDIA_MAX } from './media-refs.js'
-import { sameWorkout } from './workout-date.js'
-import { stampWorkout } from './sync-merge.js'
+import { sameWorkout } from './workout-date.ts'
+import { stampWorkout } from './sync-merge.ts'
 
 const recordOf = (state, w) => (Array.isArray(state?.workouts) ? state.workouts.find(x => x && sameWorkout(x, w)) : null) || null
 
@@ -63,3 +63,20 @@ export function removeWorkoutMedia(state, w, hash, now = Date.now()) {
   write(rec, left, now)
   return true
 }
+
+/**
+ * Undo of a removal: puts `ref` back on the saved workout `w` at `index` (or at the end), unless
+ * that file is on it again already. The cap is not asked: the photo was there a moment ago.
+ * Returns whether anything changed.
+ */
+export function restoreWorkoutMedia(state, w, ref, index, now = Date.now()) {
+  const rec = recordOf(state, w)
+  if (!rec || !ref || !ref.hash) return false
+  const raw = rawOf(rec)
+  if (raw.some(x => x && x.hash === ref.hash)) return false
+  const list = raw.slice()
+  list.splice(Math.max(0, Math.min(Number.isInteger(index) ? index : list.length, list.length)), 0, ref)
+  write(rec, list, now)
+  return true
+}
+

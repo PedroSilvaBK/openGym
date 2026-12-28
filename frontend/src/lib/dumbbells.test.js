@@ -3,16 +3,16 @@
 // when an exercise says so; stamped on the session it was logged in; compared like with like.
 import { describe, expect, it } from 'vitest'
 import {
-  dbLoadOf, dbLoadFor, withDbLoad, isBellEx, isOneArm, bellsIn, entryDbLoad, volumeFactor,
+  dbLoadOf, dbLoadFor, withDbLoad, isBellEx, isOneArm, isGoblet, bellsIn, entryDbLoad, volumeFactor,
   meaningFactor, entryAs, historyAs, currentDbLoad, withMeaning,
-} from './dumbbells.js'
-import { workoutVolume, setLabel, bestWeightFor, freestyleConfig } from './history.js'
-import { best1RM, is1RMRecord, e1rmSeries } from './onerm.js'
+} from './dumbbells.ts'
+import { workoutVolume, setLabel, bestWeightFor, freestyleConfig } from './history.ts'
+import { best1RM, is1RMRecord, e1rmSeries } from './onerm.ts'
 import { exerciseHistory, bestSetFor } from './exercise-history.js'
 import { buildPlannedEntry } from './session-start.js'
-import { mergeStates, stampChange } from './sync-merge.js'
+import { mergeStates, stampChange } from './sync-merge.ts'
 import { buildPlanBundle, parsePlan } from './plan-share.js'
-import { EXIDX } from './exercises.js'
+import { EXIDX } from './exercises.ts'
 
 const BENCH = '0289'     // dumbbell bench press: two bells
 const ROW = '0292'       // dumbbell one arm bent-over row: one bell
@@ -68,6 +68,26 @@ describe('the setting', () => {
     expect(isOneArm({ id: CURL, side: true })).toBe(true)
     expect(bellsIn({ id: BENCH })).toBe(2)
     expect(bellsIn({ id: ROW })).toBe(1)
+  })
+
+  it('a leg logged per side still holds a bell in each hand (#1657)', () => {
+    // dumbbell rear lunge and dumbbell bulgarian split squat, one leg at a time
+    expect(isOneArm({ id: '0381', side: true })).toBe(false)
+    expect(bellsIn({ id: '2290', side: true })).toBe(2)
+  })
+
+  it('a goblet lift holds one bell, per side or not', () => {
+    // dumbbell goblet split squat, one leg at a time, and dumbbell goblet squat
+    expect(isOneArm({ id: '3691', side: true })).toBe(true)
+    expect(bellsIn({ id: '3691', side: true })).toBe(1)
+    expect(bellsIn({ id: '1760' })).toBe(1)
+    expect(isGoblet({ id: '3691' })).toBe(true)
+    expect(isGoblet({ id: '0381' })).toBe(false)
+    const e = { id: '3691', target: { mode: 'reps', side: true, dbLoad: 'each' }, sets: [] }
+    expect(volumeFactor(e)).toBe(1)
+    // per bell and both together mean the same weight when there is one bell
+    expect(meaningFactor('total', 'each', { id: '3691', side: true })).toBe(1)
+    expect(meaningFactor('each', 'total', { id: '3691', side: true })).toBe(1)
   })
 })
 
@@ -231,5 +251,22 @@ describe('sync and sharing', () => {
     expect(list[1].dbLoad).toBeUndefined()
     const back = parsePlan(JSON.stringify(buildPlanBundle(S, 'Push')), 'kg')
     expect(back.routines[0].ex[0].dbLoad).toBe('each')
+  })
+})
+
+// "I own no dumbbells" (Discord, deamondo) rides in the same stamped map, under `none`.
+describe('the no-dumbbells switch', () => {
+  it('is its own key, beside the per-unit lists, and the later flip wins a sync', async () => {
+    const { ownsNoDumbbells, withNoDumbbells } = await import('./dumbbells.ts')
+    const { mergeStates } = await import('./sync-merge.ts')
+    const S = { unit: 'kg', dumbbells: { kg: { weights: [10], _ts: 1 } } }
+    expect(ownsNoDumbbells(S)).toBe(false)
+    const on = { ...S, dumbbells: withNoDumbbells(S, true, 5), _ts: 5 }
+    expect(on.dumbbells).toEqual({ kg: { weights: [10], _ts: 1 }, none: { on: true, _ts: 5 } })
+    expect(ownsNoDumbbells(on)).toBe(true)
+    const off = { ...S, dumbbells: withNoDumbbells(S, false, 9), _ts: 9 }
+    expect(ownsNoDumbbells(mergeStates(on, off))).toBe(false)
+    expect(ownsNoDumbbells(mergeStates(off, on))).toBe(false)
+    expect(mergeStates(on, off).dumbbells.kg.weights).toEqual([10])
   })
 })
