@@ -20,12 +20,15 @@ import { readWatchPrefs, writeWatchStatus, watchLinkState, noteRoutinesSent } fr
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 let where = null
 function Where() { where = useLocation(); return null }
+const roots = []
 
 async function mount() {
   const el = document.createElement('div')
   document.body.replaceChildren(el)
+  const root = createRoot(el)
+  roots.push(root)
   await act(async () => {
-    createRoot(el).render(<MemoryRouter initialEntries={['/settings/watch']}><Routes>
+    root.render(<MemoryRouter initialEntries={['/settings/watch']}><Routes>
       <Route path="/settings/watch" element={<WatchSettingsPage />} />
       <Route path="*" element={<Where />} />
     </Routes></MemoryRouter>)
@@ -36,6 +39,8 @@ const pill = el => el.querySelector('[data-watch-pill]')?.dataset.watchPill
 const row = (el, title) => [...el.querySelectorAll('.lrow')].find(r => r.querySelector('.lrow-t')?.textContent === title)
 
 beforeEach(() => { localStorage.clear(); mocks.health = { on: false }; mocks.link = { paired: true, installed: true }; mocks.files = null; where = null })
+// A page left open would render again when a later test changes the store.
+afterEach(() => act(async () => { for (const root of roots.splice(0)) root.unmount() }))
 
 describe('Settings → Apple Watch', () => {
   it('shows Apple Health as the phone has it, and leads to its switch', async () => {
