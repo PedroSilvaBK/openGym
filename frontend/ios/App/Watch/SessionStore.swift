@@ -790,9 +790,10 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         event?["restEnd"] = rests ? nowMs + restFor * 1000 : 0
         // Sent first, saved second: killed in between, the phone still has the tick (and the next
         // snapshot brings it back here); the other way round the tick would be lost on the phone.
+        var label: Event?
         if let event = event {
             send(event: event)
-            recorder.setDone(event, in: w)
+            label = recorder.setDone(event, in: w)
         }
         state = next
         state.restAt = max(state.restAt ?? 0, nowMs - off)
@@ -818,8 +819,13 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         lastStep = 1
         if to != ei { state.entryIndex = to }
         loadTargets()
+        // Its motion is recorded: how many reps it really was, asked over the rest.
+        if tr != nil, let end = label, let key = Recording.key(w, entry: ei, set: si, side: side) {
+            countFor = RepCount(end: end, ref: SetRef(entry: ei, set: si), side: side, key: key)
+            touchLock.lock(at: now)
+        }
         // The last set of the workout stays on the done panel to be rated (no rest follows it); Finish is there.
-        if !canRateLast { overviewIfDone() }
+        if countFor == nil, !canRateLast { overviewIfDone() }
         // A hold with no rest after it (the other side, or the rest timer off): the next one counts in.
         if heldFor != nil && !rested { autoHoldIfDue() }
     }
@@ -829,6 +835,44 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     var waitsForStart: Bool {
         guard recorder.recording, let w = workout, let e = entry, let si = setIndex, !e.isTimed, !e.isCardio else { return false }
         return recorder.openSet != Recording.key(w, entry: entryIndex, set: si, side: e.sets[si].sideUp)
+    }
+
+    /// A set done while its motion is recorded, until its reps are counted (RepCountView).
+    struct RepCount: Equatable {
+        let end: Event          // its setEnd label
+        let ref: SetRef
+        let side: String?
+        let key: String
+        static func == (a: RepCount, b: RepCount) -> Bool { a.key == b.key }
+    }
+    @Published private(set) var countFor: RepCount?
+
+    /// The count for that set, nil to leave it out. It goes on the recording, and on the logged set
+    /// when Done had another number.
+    func answerCount(_ counted: Double?) {
+        guard touchAllowed, let ask = countFor else { return }
+        countFor = nil
+        ackRestOver()
+        if let n = counted {
+            recorder.setCounted(ask.end, reps: n)
+            // The same row still: the phone may have changed the workout meanwhile.
+            if let w = workout, Recording.key(w, entry: ask.ref.entry, set: ask.ref.set, side: ask.side) == ask.key,
+               var numbers = SetFix.logged(w.entries[ask.ref.entry].sets[ask.ref.set], side: ask.side), numbers.r != n {
+                numbers.r = n
+                let (next, event) = SetFix.correct(state, entry: ask.ref.entry, set: ask.ref.set, side: ask.side, to: numbers,
+                                                   now: Date().timeIntervalSince1970 * 1000, id: UUID().uuidString, off: off)
+                if let ev = event {
+                    send(event: ev)
+                    state = next
+                    loadTargets()
+                }
+            }
+            Haptics.done()
+        }
+        // The rest's buttons, or the next set's, come up under the same finger.
+        touchLock.lock(at: Date())
+        noteActivity()
+        if !canRateLast { overviewIfDone() }
     }
 
     /// Start on a set whose motion is recorded, from the set page or the rest before it.
@@ -1761,6 +1805,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     /// The workout session started or stopped measuring: a recording runs along with it.
     private func recordMotion(_ measuring: Bool) {
         if measuring { recorder.begin(session: workout.map(Recording.session) ?? [:]); return }
+        countFor = nil      // its recording is over
         recorder.finish(heart: health.heartSamples)
         sendRecordings()
     }

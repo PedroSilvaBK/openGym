@@ -24,6 +24,14 @@ final class RecordMotionUITests: XCTestCase {
     func testStartThenDoneAndStartFromTheRest() {
         button("Start").tap()
         button("Done").tap()
+        // The reps are asked with no number filled in, so there is nothing to save yet.
+        XCTAssertTrue(app.staticTexts["How many reps?"].waitForExistence(timeout: 5), "the reps were not asked")
+        XCTAssertFalse(app.buttons["Save"].firstMatch.isEnabled, "a count nobody made could be saved")
+        Thread.sleep(forTimeInterval: 1.5)
+        app.descendants(matching: .any)["repCount"].firstMatch.tap()
+        button("7").tap()
+        app.buttons["Save"].firstMatch.tap()
+        button("Save").tap()
         // The rest's Start takes Skip's place: it ends the rest and starts the next set.
         button("Start").tap()
         XCTAssertTrue(button("Done").exists)
@@ -33,6 +41,7 @@ final class RecordMotionUITests: XCTestCase {
     func testDoneWithoutStart() {
         button("Start").press(forDuration: 1.2)
         button("Done without start").tap()
+        button("Skip").tap()
         XCTAssertTrue(app.buttons["−15 s"].waitForExistence(timeout: 5), "the set was not logged")
     }
 }

@@ -53,6 +53,21 @@ final class RecordingTests: XCTestCase {
         XCTAssertEqual(l["at"] as? Double, 7500)
     }
 
+    func testACountKeepsWhatDoneLoggedAndTheSetItBelongsTo() throws {
+        var s = SessionState()
+        s.workout = workout()
+        let (_, event) = SessionCore.tick(s, entry: 1, set: 0, side: "L", w: 32, r: 11, at: 9000, id: "e1", off: 0)
+        let end = try XCTUnwrap(Recording.setEnd(XCTUnwrap(event), in: workout(), started: true))
+        let l = Recording.setReps(end, counted: 9)
+        XCTAssertEqual(l["type"] as? String, "setReps")
+        XCTAssertEqual(l["reps"] as? Double, 9)
+        XCTAssertEqual(l["logged"] as? Double, 11)
+        XCTAssertEqual(l["at"] as? Double, end["at"] as? Double)
+        XCTAssertEqual(l["side"] as? String, "L")
+        XCTAssertEqual(l["exId"] as? String, "0293")
+        XCTAssertNil(l["started"])
+    }
+
     func testEachSetAndSideHasItsOwnKey() {
         let w = workout()
         let keys = [Recording.key(w, entry: 0, set: 0, side: nil), Recording.key(w, entry: 0, set: 1, side: nil),

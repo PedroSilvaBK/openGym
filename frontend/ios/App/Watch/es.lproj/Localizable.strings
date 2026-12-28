@@ -115,6 +115,7 @@
 "+%lld more" = "+%lld más";
 "On iPhone" = "En el iPhone";
 "%@ sets" = "%@ series";
+"How many reps?" = "¿Cuántas repeticiones?";
 "Done without start" = "Hecha sin inicio";
 "Turn on Apple Health on your iPhone to record." = "Activa Apple Salud en tu iPhone para grabar.";
 "How this watch moves in a workout, to train set detection. Every set then has a Start and a Done." = "Cómo se mueve este reloj al entrenar, para entrenar la detección de series. Cada serie tiene entonces un inicio y un final.";

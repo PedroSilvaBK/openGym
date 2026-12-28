@@ -115,6 +115,7 @@
 "+%lld more" = "+%lld mere";
 "On iPhone" = "På iPhone";
 "%@ sets" = "%@ sæt";
+"How many reps?" = "Hvor mange reps?";
 "Done without start" = "Færdig uden start";
 "Turn on Apple Health on your iPhone to record." = "Slå Apple Sundhed til på din iPhone for at optage.";
 "How this watch moves in a workout, to train set detection. Every set then has a Start and a Done." = "Hvordan uret bevæger sig under træning, til at træne genkendelse af sæt. Hvert sæt har så en start og en slutning.";

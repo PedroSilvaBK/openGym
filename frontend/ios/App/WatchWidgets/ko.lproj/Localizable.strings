@@ -115,6 +115,7 @@
 "+%lld more" = "+%lld개 더";
 "On iPhone" = "iPhone에서";
 "%@ sets" = "%@세트";
+"How many reps?" = "몇 회 했나요?";
 "Done without start" = "시작 없이 완료";
 "Turn on Apple Health on your iPhone to record." = "기록하려면 iPhone에서 Apple 건강을 켜세요.";
 "How this watch moves in a workout, to train set detection. Every set then has a Start and a Done." = "운동 중 이 워치의 움직임으로, 세트 감지를 학습시키는 데 써요. 이때 모든 세트에 시작과 완료가 있어요.";

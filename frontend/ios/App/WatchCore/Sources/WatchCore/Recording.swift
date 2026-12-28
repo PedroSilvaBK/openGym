@@ -51,6 +51,19 @@ enum Recording {
         return out
     }
 
+    /// The reps the lifter counted on a set, asked after its Done with no number filled in: the
+    /// set's setEnd label again, with that count, and what Done had logged as `logged`. The same
+    /// `at` joins the two. Only these reps are known to be counted; a setEnd's may be the target.
+    static func setReps(_ end: Event, counted: Double) -> Event {
+        var out = end
+        out["type"] = "setReps"
+        out["logged"] = end["reps"]
+        out["reps"] = counted
+        out["started"] = nil
+        out["t"] = nil
+        return out
+    }
+
     private static func label(_ type: String, _ w: ActiveWorkout, entry ei: Int, set si: Int, side: String?,
                               w weight: Double?, r: Double?, sec: Double?, at: Double) -> Event {
         let e = w.entries[ei]

@@ -115,6 +115,7 @@
 "+%lld more" = "ще %lld";
 "On iPhone" = "На iPhone";
 "%@ sets" = "Підходів: %@";
+"How many reps?" = "Скільки повторень?";
 "Done without start" = "Готово без старту";
 "Turn on Apple Health on your iPhone to record." = "Увімкни Apple Здоров’я на iPhone, щоб записувати.";
 "How this watch moves in a workout, to train set detection. Every set then has a Start and a Done." = "Як годинник рухається на тренуванні, для навчання розпізнавання підходів. Кожен підхід тоді має старт і кінець.";

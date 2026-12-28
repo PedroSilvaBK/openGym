@@ -115,6 +115,7 @@
 "+%lld more" = "+%lld อื่นๆ";
 "On iPhone" = "บน iPhone";
 "%@ sets" = "%@ เซ็ต";
+"How many reps?" = "ทำได้กี่ครั้ง";
 "Done without start" = "เสร็จโดยไม่ได้กดเริ่ม";
 "Turn on Apple Health on your iPhone to record." = "เปิด Apple Health บน iPhone เพื่อบันทึก";
 "How this watch moves in a workout, to train set detection. Every set then has a Start and a Done." = "การเคลื่อนไหวของนาฬิกานี้ระหว่างฝึก เพื่อฝึกการตรวจจับเซ็ต แต่ละเซ็ตจะมีจุดเริ่มและจุดจบ";

@@ -115,6 +115,7 @@
 "+%lld more" = "+%lld további";
 "On iPhone" = "iPhone-on";
 "%@ sets" = "%@ sorozat";
+"How many reps?" = "Hány ismétlés?";
 "Done without start" = "Kész, indítás nélkül";
 "Turn on Apple Health on your iPhone to record." = "A rögzítéshez kapcsold be az Apple Egészséget az iPhone-on.";
 "How this watch moves in a workout, to train set detection. Every set then has a Start and a Done." = "Hogyan mozog ez az óra edzés közben, a sorozatfelismerés tanításához. Ilyenkor minden sorozatnak van kezdete és vége.";

@@ -115,6 +115,7 @@
 "+%lld more" = "+%lld daha";
 "On iPhone" = "iPhone’da";
 "%@ sets" = "%@ set";
+"How many reps?" = "Kaç tekrar?";
 "Done without start" = "Başlatmadan bitti";
 "Turn on Apple Health on your iPhone to record." = "Kaydetmek için iPhone’unda Apple Sağlık’ı aç.";
 "How this watch moves in a workout, to train set detection. Every set then has a Start and a Done." = "Bu saatin antrenmanda nasıl hareket ettiği, set algılamayı eğitmek için. O zaman her setin bir başlangıcı ve bir bitişi olur.";

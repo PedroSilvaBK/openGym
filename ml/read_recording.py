@@ -44,6 +44,8 @@ class Recording:
 
 def _pair_sets(events: list) -> list:
     """A setEnd with the setStart that opened it (if the set was started on the watch)."""
+    # The reps counted by the lifter (setReps), by the set they belong to.
+    counted = {(ev.get("at"), ev.get("side")): ev.get("reps") for ev in events if ev.get("type") == "setReps"}
     sets, open_start = [], None
     for ev in events:
         if ev.get("type") == "setStart":
@@ -53,6 +55,8 @@ def _pair_sets(events: list) -> list:
             sets.append({
                 "exercise": ev.get("exercise"), "exId": ev.get("exId"), "set": ev.get("set"),
                 "sets": ev.get("sets"), "mode": ev.get("mode"), "reps": ev.get("reps"), "w": ev.get("w"),
+                # What the lifter counted, or None: `reps` may only be the target Done was pressed on.
+                "counted": counted.get((ev.get("at"), ev.get("side"))),
                 "sec": ev.get("sec"), "warmup": ev.get("warmup"), "side": ev.get("side") or None,
                 "start_t": start["t"] if start else None, "end_t": ev["t"],
                 # The same value the phone stores on the logged set (set.at): joins this label to

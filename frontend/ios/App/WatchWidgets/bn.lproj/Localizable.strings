@@ -115,6 +115,7 @@
 "+%lld more" = "+%lld আরও";
 "On iPhone" = "iPhone-এ";
 "%@ sets" = "%@ সেট";
+"How many reps?" = "কতটি রেপ?";
 "Done without start" = "শুরু ছাড়াই শেষ";
 "Turn on Apple Health on your iPhone to record." = "রেকর্ড করতে iPhone-এ Apple Health চালু করুন।";
 "How this watch moves in a workout, to train set detection. Every set then has a Start and a Done." = "ওয়ার্কআউটে এই ঘড়ি কীভাবে নড়ে, সেট শনাক্তকরণ শেখানোর জন্য। তখন প্রতিটি সেটের শুরু ও শেষ থাকে।";

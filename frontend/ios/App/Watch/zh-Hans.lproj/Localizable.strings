@@ -115,6 +115,7 @@
 "+%lld more" = "还有 %lld 个";
 "On iPhone" = "在 iPhone 上";
 "%@ sets" = "%@ 组";
+"How many reps?" = "做了多少次？";
 "Done without start" = "未按开始直接完成";
 "Turn on Apple Health on your iPhone to record." = "在 iPhone 上打开 Apple 健康即可记录。";
 "How this watch moves in a workout, to train set detection. Every set then has a Start and a Done." = "训练时这块手表的动作，用于训练组次识别。此时每组都有开始和完成。";

@@ -122,13 +122,21 @@ final class MotionRecorder: ObservableObject {
         mark(Recording.setStart(w, entry: entry, set: set, side: side, at: now.timeIntervalSince1970 * 1000, off: off), at: now, in: w)
     }
 
-    /// `tick`: the event that logs the set (SessionCore.tick), made just now.
-    func setDone(_ tick: Event, in w: ActiveWorkout) {
-        guard recording, let entry = tick["entryIdx"] as? Int, let set = tick["setIdx"] as? Int else { return }
+    /// `tick`: the event that logs the set (SessionCore.tick), made just now. Returns its label.
+    @discardableResult
+    func setDone(_ tick: Event, in w: ActiveWorkout) -> Event? {
+        guard recording, let entry = tick["entryIdx"] as? Int, let set = tick["setIdx"] as? Int else { return nil }
         let started = openSet != nil && openSet == Recording.key(w, entry: entry, set: set, side: tick["side"] as? String)
-        guard let label = Recording.setEnd(tick, in: w, started: started) else { return }
+        guard let label = Recording.setEnd(tick, in: w, started: started) else { return nil }
         openSet = nil
         mark(label, at: Date(), in: w)
+        return label
+    }
+
+    /// The reps counted on a set, `end` its label from setDone.
+    func setCounted(_ end: Event, reps: Double) {
+        guard recording else { return }
+        mark(Recording.setReps(end, counted: reps), at: Date())
     }
 
     func restSkipped(off: Double) {

@@ -115,6 +115,7 @@
 "+%lld more" = "+%lld další";
 "On iPhone" = "Na iPhonu";
 "%@ sets" = "Sérií: %@";
+"How many reps?" = "Kolik opakování?";
 "Done without start" = "Hotovo bez startu";
 "Turn on Apple Health on your iPhone to record." = "Pro záznam zapni na iPhonu Apple Zdraví.";
 "How this watch moves in a workout, to train set detection. Every set then has a Start and a Done." = "Jak se tyto hodinky hýbou při tréninku, pro učení rozpoznávání sérií. Každá série pak má start a konec.";

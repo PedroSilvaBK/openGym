@@ -115,6 +115,7 @@
 "+%lld more" = "+%lld nữa";
 "On iPhone" = "Trên iPhone";
 "%@ sets" = "%@ hiệp";
+"How many reps?" = "Bao nhiêu lần lặp?";
 "Done without start" = "Xong mà chưa bấm bắt đầu";
 "Turn on Apple Health on your iPhone to record." = "Bật Apple Sức khỏe trên iPhone để ghi.";
 "How this watch moves in a workout, to train set detection. Every set then has a Start and a Done." = "Cách đồng hồ này chuyển động khi tập, để huấn luyện nhận diện hiệp. Khi đó mỗi hiệp có bắt đầu và kết thúc.";

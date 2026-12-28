@@ -46,7 +46,7 @@ struct SessionBadges: View {
     @EnvironmentObject var store: SessionStore
 
     var body: some View {
-        if !(store.tab == .set && store.restPanel) {
+        if !(store.tab == .set && (store.restPanel || store.countFor != nil)) {
             HStack(spacing: 4) {
                 if store.tab == .set { SetPill() }
                 if store.recorder.recording { RecordingDot() }
@@ -155,11 +155,12 @@ struct LivePage: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isLuminanceReduced) private var dimmed
 
-    private enum Panel: Hashable { case count, hold, fix, rest, set, done }
+    private enum Panel: Hashable { case count, hold, reps, fix, rest, set, done }
 
     private var panel: Panel {
         if store.holdCountFrom != nil { return .count }
         if store.holdEndsAt != nil { return .hold }
+        if store.countFor != nil { return .reps }
         if store.viewing != nil { return .fix }
         if store.restPanel { return .rest }
         return store.entry != nil ? .set : .done
@@ -175,6 +176,8 @@ struct LivePage: View {
                 }
             case .hold:
                 if let end = store.holdEndsAt { HoldView(end: end).transition(.opacity) }
+            case .reps:
+                if let ask = store.countFor { RepCountView().id(ask.key).transition(.opacity) }
             case .rest:
                 if let end = store.restEndsAt { RestView(end: end).transition(.opacity) }
             case .fix, .set:
